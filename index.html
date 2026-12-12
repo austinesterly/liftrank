@@ -131,8 +131,8 @@ details summary{cursor:pointer;font-weight:700;padding:8px 0}
 <script>
 {
 /* ---------- data ---------- */
-const MUS=['chest','back','shoulders','biceps','triceps','quads','hamstrings','glutes','calves','core'];
-const MN={chest:'Chest',back:'Back',shoulders:'Shoulders',biceps:'Biceps',triceps:'Triceps',quads:'Quads',hamstrings:'Hamstrings',glutes:'Glutes',calves:'Calves',core:'Core'};
+const MUS=['chest','back','shoulders','biceps','triceps','forearms','core','quads','hamstrings','glutes','adductors','hipflexors','calves','shins','neck'];
+const MN={chest:'Chest',back:'Back',shoulders:'Shoulders',biceps:'Biceps',triceps:'Triceps',quads:'Quads',hamstrings:'Hamstrings',glutes:'Glutes',calves:'Calves',core:'Core',forearms:'Forearms',adductors:'Groin',hipflexors:'Hip flexors',shins:'Shins',neck:'Neck'};
 // [name, muscles (first = primary), equipment, c=compound i=isolation k=cardio, rank key]
 const EXL=[
 ['Bench Press','chest triceps shoulders','barbell','c','bench'],['Incline Bench Press','chest shoulders triceps','barbell','c'],
@@ -145,7 +145,7 @@ const EXL=[
 ['Face Pull','shoulders back','cable','i'],
 ['Overhead Press','shoulders triceps','barbell','c','ohp'],['Dumbbell Shoulder Press','shoulders triceps','dumbbell','c'],['Pike Push-Up','shoulders triceps','bodyweight','c'],
 ['Lateral Raise','shoulders','dumbbell','i'],['Rear Delt Fly','shoulders back','dumbbell','i'],
-['Barbell Curl','biceps','barbell','i','curl'],['Dumbbell Curl','biceps','dumbbell','i'],['Hammer Curl','biceps','dumbbell','i'],['Cable Curl','biceps','cable','i'],
+['Barbell Curl','biceps','barbell','i','curl'],['Dumbbell Curl','biceps','dumbbell','i'],['Hammer Curl','biceps forearms','dumbbell','i'],['Cable Curl','biceps','cable','i'],
 ['Triceps Pushdown','triceps','cable','i'],['Skull Crusher','triceps','barbell','i'],['Overhead Triceps Extension','triceps','dumbbell','i'],
 ['Close-Grip Bench Press','triceps chest','barbell','c'],['Bench Dips','triceps','bodyweight','i'],
 ['Back Squat','quads glutes hamstrings','barbell','c','squat'],['Front Squat','quads glutes','barbell','c'],['Leg Press','quads glutes','machine','c'],
@@ -154,7 +154,12 @@ const EXL=[
 ['Romanian Deadlift','hamstrings glutes back','barbell','c'],['Dumbbell RDL','hamstrings glutes','dumbbell','c'],['Leg Curl','hamstrings','machine','i'],['Nordic Curl','hamstrings','bodyweight','i'],
 ['Hip Thrust','glutes hamstrings','barbell','c'],['Glute Bridge','glutes hamstrings','bodyweight','i'],['Cable Kickback','glutes','cable','i'],
 ['Standing Calf Raise','calves','machine','i'],['Seated Calf Raise','calves','machine','i'],['Single-Leg Calf Raise','calves','bodyweight','i'],
-['Hanging Leg Raise','core','bodyweight','i'],['Cable Crunch','core','cable','i'],['Ab Wheel','core','bodyweight','i'],['Plank (seconds)','core','bodyweight','i'],
+['Hanging Leg Raise','core hipflexors','bodyweight','i'],['Cable Crunch','core','cable','i'],['Ab Wheel','core','bodyweight','i'],['Plank (seconds)','core','bodyweight','i'],
+['Wrist Curl','forearms','barbell','i','wrist'],['Reverse Wrist Curl','forearms','barbell','i'],['Dumbbell Wrist Curl','forearms','dumbbell','i'],['Reverse Curl','forearms biceps','barbell','i'],['Dead Hang (seconds)','forearms back','bodyweight','i'],
+['Hip Adduction Machine','adductors','machine','i','adduct'],['Cable Hip Adduction','adductors','cable','i'],['Cossack Squat','adductors quads glutes','dumbbell','c'],['Copenhagen Plank (seconds)','adductors core','bodyweight','i'],['Sumo Deadlift','glutes adductors hamstrings back','barbell','c'],
+['Hanging Knee Raise','hipflexors core','bodyweight','i'],['Lying Leg Raise','hipflexors core','bodyweight','i'],['Cable Hip Flexion','hipflexors','cable','i'],
+['Tibialis Raise','shins','bodyweight','i','tib'],['Tib Bar Raise','shins','machine','i'],
+['Neck Curl','neck','barbell','i','neck'],['Neck Extension','neck','barbell','i'],['Neck Isometric Hold (seconds)','neck','bodyweight','i'],
 ['Running','cardio','cardio','k'],['Cycling','cardio','cardio','k'],['Rowing Machine','cardio','cardio','k'],['Stair Climber','cardio','cardio','k'],['Walking','cardio','cardio','k']
 ];
 let EX={};
@@ -170,11 +175,18 @@ row:{n:'Barbell Row',m:[.5,.75,1,1.5,1.75],f:[.25,.4,.65,.9,1.2]},
 pullup:{n:'Pull-Up',m:[1,4,11,18,26],f:[.5,2,6,12,18],reps:1},
 curl:{n:'Barbell Curl',m:[.2,.4,.6,.85,1.15],f:[.1,.2,.4,.6,.85]},
 calf:{n:'Standing Calf Raise',m:[.5,1,1.75,2.75,3.75],f:[.25,.6,1.1,1.75,2.5]},
-abs:{n:'Hanging Leg Raise',m:[1,5,12,20,30],f:[1,3,8,15,25],reps:1}
+abs:{n:'Hanging Leg Raise',m:[1,5,12,20,30],f:[1,3,8,15,25],reps:1},
+wrist:{n:'Wrist Curl',m:[.09,.26,.55,.93,1.38],f:[.03,.15,.37,.7,1.1]},
+adduct:{n:'Hip Adduction Machine',m:[.5,.85,1.3,1.8,2.4],f:[.36,.64,1.02,1.48,2]},
+neck:{n:'Neck Curl',m:[.03,.13,.35,.67,1.07],f:[.02,.11,.3,.58,.95]},
+// No large public datasets for these three: built from common coaching benchmarks (about a 1 minute hang, 25 strict tibialis raises, a tib bar at 25% of bodyweight for 5).
+hang:{n:'Dead Hang',m:[15,40,75,120,180],f:[10,30,60,100,150],reps:1},
+tib:{n:'Tibialis Raise',m:[5,12,20,30,45],f:[4,10,17,26,40],reps:1},
+tibw:{n:'Tib Bar Raise',m:[.06,.13,.22,.32,.45],f:[.05,.1,.17,.25,.36]}
 };
 const PCT=[5,20,50,80,95];
 const TIERS=[[0,'Iron','#7d8392'],[10,'Bronze','#a9703d'],[25,'Silver','#9eabc0'],[40,'Gold','#e2ad14'],[60,'Platinum','#2fbfb6'],[75,'Diamond','#4f86ff'],[90,'Master','#a94ef0'],[97,'Legend','#ff4fd8']];
-const PRESETS={Push:['chest','shoulders','triceps'],Pull:['back','biceps'],Legs:['quads','hamstrings','glutes','calves'],Upper:['chest','back','shoulders','biceps','triceps'],Lower:['quads','hamstrings','glutes','calves','core'],'Full body':['chest','back','quads','hamstrings','shoulders','core'],Arms:['biceps','triceps']};
+const PRESETS={Push:['chest','shoulders','triceps'],Pull:['back','biceps'],Legs:['quads','hamstrings','glutes','calves'],Upper:['chest','back','shoulders','biceps','triceps'],Lower:['quads','hamstrings','glutes','calves','core'],'Full body':['chest','back','quads','hamstrings','shoulders','core'],Arms:['biceps','triceps','forearms']};
 // [sets, low reps, high reps, rest seconds] by role. Heavy compounds first with longer rest, then
 // secondary compounds, then isolation work in higher rep ranges with shorter rest.
 const GOALS={strength:{n:'Strength',main:[5,3,5,180],sec:[4,5,8,150],iso:[3,8,12,75]},hyper:{n:'Muscle',main:[4,6,8,150],sec:[3,8,12,120],iso:[3,10,15,75]},endure:{n:'Endurance',main:[3,12,15,75],sec:[3,15,20,60],iso:[3,15,20,45]}};
@@ -188,11 +200,16 @@ quads:[['Back Squat','Front Squat','Goblet Squat','Bodyweight Squat'],['Leg Pres
 hamstrings:[['Romanian Deadlift','Dumbbell RDL','Deadlift','Nordic Curl'],['Leg Curl','Nordic Curl','Glute Bridge']],
 glutes:[['Hip Thrust','Glute Bridge'],['Bulgarian Split Squat','Walking Lunge','Cable Kickback','Glute Bridge']],
 calves:[['Standing Calf Raise','Single-Leg Calf Raise'],['Seated Calf Raise','Single-Leg Calf Raise']],
-core:[['Hanging Leg Raise','Ab Wheel'],['Cable Crunch','Plank (seconds)'],['Plank (seconds)','Ab Wheel']]};
-const SIZE=['quads','back','chest','hamstrings','glutes','shoulders','triceps','biceps','calves','core'];
+core:[['Hanging Leg Raise','Ab Wheel'],['Cable Crunch','Plank (seconds)'],['Plank (seconds)','Ab Wheel']],
+forearms:[['Wrist Curl','Dumbbell Wrist Curl','Dead Hang (seconds)'],['Reverse Curl','Reverse Wrist Curl','Hammer Curl','Dead Hang (seconds)']],
+adductors:[['Hip Adduction Machine','Cable Hip Adduction','Cossack Squat','Copenhagen Plank (seconds)'],['Cossack Squat','Copenhagen Plank (seconds)']],
+hipflexors:[['Hanging Leg Raise','Hanging Knee Raise','Lying Leg Raise'],['Cable Hip Flexion','Lying Leg Raise']],
+shins:[['Tibialis Raise','Tib Bar Raise']],
+neck:[['Neck Curl','Neck Isometric Hold (seconds)'],['Neck Extension']]};
+const SIZE=['quads','back','chest','hamstrings','glutes','shoulders','adductors','triceps','biceps','calves','core','hipflexors','forearms','shins','neck'];
 const FAM={press:['Bench Press','Incline Bench Press','Dumbbell Bench Press','Incline Dumbbell Press','Machine Chest Press','Push-Up','Dips','Overhead Press','Dumbbell Shoulder Press','Pike Push-Up','Close-Grip Bench Press','Bench Dips'],
-squat:['Back Squat','Front Squat','Leg Press','Goblet Squat','Bulgarian Split Squat','Walking Lunge','Bodyweight Squat'],hinge:['Deadlift','Romanian Deadlift','Dumbbell RDL','Hip Thrust','Glute Bridge'],
-curl:['Barbell Curl','Dumbbell Curl','Hammer Curl','Cable Curl'],pull:['Pull-Up','Chin-Up','Lat Pulldown','Barbell Row','Seated Cable Row','Dumbbell Row','Inverted Row']};
+squat:['Back Squat','Front Squat','Leg Press','Goblet Squat','Bulgarian Split Squat','Walking Lunge','Bodyweight Squat','Cossack Squat'],hinge:['Deadlift','Sumo Deadlift','Romanian Deadlift','Dumbbell RDL','Hip Thrust','Glute Bridge'],
+curl:['Barbell Curl','Dumbbell Curl','Hammer Curl','Cable Curl','Reverse Curl'],pull:['Pull-Up','Chin-Up','Lat Pulldown','Barbell Row','Seated Cable Row','Dumbbell Row','Inverted Row']};
 const fam=n=>{for(const k in FAM)if(FAM[k].includes(n))return k;return''};
 // Every lift converts to its reference standard with a typical ratio (e.g. incline bench is about 82% of flat bench,
 // one dumbbell on dumbbell bench is about 38% of a barbell bench), so any single lift can estimate a rank.
@@ -203,7 +220,11 @@ const REF={'Bench Press':['bench',1],'Incline Bench Press':['bench',.82],'Dumbbe
 'Barbell Curl':['curl',1],'Dumbbell Curl':['curl',.45],'Hammer Curl':['curl',.5],'Cable Curl':['curl',.9],
 'Back Squat':['squat',1],'Front Squat':['squat',.82],'Leg Press':['squat',2],'Goblet Squat':['squat',.35],'Bulgarian Split Squat':['squat',.25],'Walking Lunge':['squat',.25],'Leg Extension':['squat',.6],
 'Romanian Deadlift':['deadlift',.75],'Dumbbell RDL':['deadlift',.3],'Leg Curl':['deadlift',.35],'Hip Thrust':['squat',1.2],
-'Standing Calf Raise':['calf',1],'Seated Calf Raise':['calf',.7],'Hanging Leg Raise':['abs',1],'Ab Wheel':['abs',1]};
+'Standing Calf Raise':['calf',1],'Seated Calf Raise':['calf',.7],'Hanging Leg Raise':['abs',1],'Ab Wheel':['abs',1],
+'Wrist Curl':['wrist',1],'Reverse Wrist Curl':['wrist',.9],'Dumbbell Wrist Curl':['wrist',.45],'Reverse Curl':['curl',.8],'Dead Hang (seconds)':['hang',1,0],
+'Hip Adduction Machine':['adduct',1],'Sumo Deadlift':['deadlift',1,0],'Hanging Knee Raise':['abs',1.7],'Lying Leg Raise':['abs',2.5],
+'Tibialis Raise':['tib',1],'Tib Bar Raise':['tibw',1],'Neck Curl':['neck',1],'Neck Extension':['neck',1.05]};
+const isMain=n=>!!(REF[n]&&REF[n][1]===1&&REF[n][2]!==0);const ru=n=>/\(seconds\)/.test(n)?' sec':' reps';
 const MUSLIFTS={chest:['Bench Press','Incline Bench Press','Dumbbell Bench Press','Incline Dumbbell Press','Machine Chest Press','Cable Fly','Dumbbell Fly'],
 triceps:['Bench Press','Close-Grip Bench Press','Skull Crusher','Triceps Pushdown','Overhead Triceps Extension'],
 shoulders:['Overhead Press','Dumbbell Shoulder Press','Lateral Raise','Rear Delt Fly','Face Pull'],
@@ -211,7 +232,9 @@ back:['Deadlift','Barbell Row','Pull-Up','Chin-Up','Lat Pulldown','Seated Cable 
 biceps:['Barbell Curl','Dumbbell Curl','Hammer Curl','Cable Curl','Chin-Up'],
 quads:['Back Squat','Front Squat','Leg Press','Goblet Squat','Bulgarian Split Squat','Walking Lunge','Leg Extension'],
 hamstrings:['Deadlift','Romanian Deadlift','Dumbbell RDL','Leg Curl'],glutes:['Hip Thrust','Back Squat','Deadlift','Bulgarian Split Squat'],
-calves:['Standing Calf Raise','Seated Calf Raise'],core:['Hanging Leg Raise','Ab Wheel']};
+calves:['Standing Calf Raise','Seated Calf Raise'],core:['Hanging Leg Raise','Ab Wheel'],
+forearms:['Wrist Curl','Reverse Wrist Curl','Dumbbell Wrist Curl','Reverse Curl','Hammer Curl','Dead Hang (seconds)'],adductors:['Hip Adduction Machine','Sumo Deadlift'],
+hipflexors:['Hanging Leg Raise','Hanging Knee Raise','Lying Leg Raise'],shins:['Tibialis Raise','Tib Bar Raise'],neck:['Neck Curl','Neck Extension']};
 const isReps=n=>!!(REF[n]&&STD[REF[n][0]].reps);
 const FOODS=[['Chicken breast, 4 oz',187,35,0,4],['Eggs, 2 large',143,13,1,10],['White rice, 1 cup',205,4,45,0],['Oats, ½ cup dry',150,5,27,3],['Banana',105,1,27,0],['Whey protein scoop',120,24,3,1.5],['Greek yogurt, 1 cup',130,23,9,0],['Peanut butter, 2 tbsp',190,7,7,16],['Ground beef 90/10, 4 oz',200,23,0,11],['Salmon, 4 oz',233,23,0,15],['Bread, 1 slice',80,3,14,1],['Apple',95,0,25,0],['Milk 2%, 1 cup',122,8,12,5],['Potato, medium',160,4,37,0],['Pasta, 1 cup cooked',220,8,43,1],['Protein bar',210,20,22,7],['Avocado, half',120,1.5,6,11],['Turkey deli meat, 2 oz',60,12,1,1],['Tuna, 3 oz can',100,22,0,1],['Shrimp, 4 oz',120,23,1,2],['Sirloin steak, 4 oz',230,30,0,12],['Pork chop, 4 oz',210,29,0,10],['Chicken thigh, 4 oz',230,26,0,14],['Firm tofu, ½ cup',180,20,4,11],['Cottage cheese 2%, 1 cup',180,24,10,5],['Cheddar cheese, 1 oz',115,7,0,9],['String cheese',80,7,1,6],['Egg whites, ½ cup',63,13,1,0],['Bacon, 2 slices',90,6,0,7],['Brown rice, 1 cup',215,5,45,2],['Quinoa, 1 cup cooked',222,8,39,4],['Sweet potato, medium',112,2,26,0],['Bagel, plain',270,10,53,2],['Flour tortilla, 10 in',220,6,36,5],['English muffin',130,5,26,1],['Granola, ½ cup',260,6,38,10],['Cereal, 1 cup',110,3,22,2],['Almonds, 1 oz',165,6,6,14],['Mixed nuts, 1 oz',170,5,6,15],['Orange',62,1,15,0],['Blueberries, 1 cup',85,1,21,0],['Strawberries, 1 cup',50,1,12,0],['Grapes, 1 cup',104,1,27,0],['Broccoli, 1 cup',31,3,6,0],['Green salad, 2 cups',20,1,4,0],['Olive oil, 1 tbsp',120,0,0,14],['Butter, 1 tbsp',102,0,0,12],['Ranch dressing, 2 tbsp',130,0,2,13],['Hummus, 2 tbsp',70,2,4,5],['Black beans, ½ cup',114,8,20,0],['Chocolate milk, 1 cup',190,8,30,5],['Orange juice, 1 cup',112,2,26,0],['Soda, 12 oz can',140,0,39,0],['Beer, 12 oz',150,2,13,0],['Coffee with cream and sugar',70,1,8,4],['Cheese pizza, 1 large slice',285,12,36,10],['Cheeseburger, fast food',300,15,33,12],['French fries, medium',365,4,48,17],['Instant ramen, 1 pack',380,9,52,14],['Mac and cheese, 1 cup',350,12,45,13],['PB&J sandwich',390,13,48,17],['Turkey sandwich',320,22,36,9],['Ice cream, ½ cup',140,2,16,7],['Dark chocolate, 1 oz',170,2,13,12],['Potato chips, 1 oz',150,2,15,10],['Rice cakes, 2',70,2,15,0],['Beef jerky, 1 oz',80,13,3,1],['Casein protein scoop',120,24,3,1],['Mass gainer, 1 serving',650,32,110,9],['Trail mix, ¼ cup',175,5,16,11],['Rotisserie chicken, 4 oz',190,28,0,8]];
 const MEALS=['Breakfast','Lunch','Dinner','Snacks'];
@@ -361,7 +384,7 @@ const DEF=tierOf(TIERS[1][0]);/* muscles with no lift entered yet start here: Br
 function liftRank(n,beforeMs){const rf=REF[n];if(!rf)return null;const sd=STD[rf[0]];const b=bestE1(n,beforeMs);if(!b.v)return{n,has:false};const bw=curBW();
  const x=sd.reps?b.v/rf[1]:b.v/rf[1]/bw;const T=stdOf(rf[0]);const p=toPct(x,T);const t=tierOf(p);let nextAt=null;
  if(t.next){const nx=fromPct(t.next[0],T);nextAt=sd.reps?Math.ceil(nx*rf[1]):nx*bw*rf[1]}
- return{n,has:true,best:b.v,set:b.s,p,t,nextAt,reps:!!sd.reps,main:rf[1]===1}}
+ return{n,has:true,best:b.v,set:b.s,p,t,nextAt,reps:!!sd.reps,main:isMain(n)}}
 function musRank(m,beforeMs){const L=(MUSLIFTS[m]||[]).map(n=>liftRank(n,beforeMs)).filter(l=>l&&l.has);if(!L.length)return null;let sw=0,sp=0;for(const l of L){const w=l.main?2:1;sw+=w;sp+=w*l.p}const p=sp/sw;return{p,t:tierOf(p),L}}
 function ranks(beforeMs){const M=MUS.map(m=>({m,r:musRank(m,beforeMs)}));const h=M.filter(x=>x.r);const p=h.length?h.reduce((a,x)=>a+x.r.p,0)/h.length:0;return{M,h,p,t:h.length?tierOf(p):null,d:h.length?tierOf(p):DEF}}
 function wXP(w){let x=50+Math.floor(volume(w)/100)+25*((w.prs||[]).length);for(const e of w.ex)if(isCardio(e.n))for(const s of e.sets)x+=Math.round(2*num(s.min));return x}
@@ -423,7 +446,7 @@ function vHome(){const r=ranks(),L=level(),st=streak(),T=targets(),tt=dayTot(tod
  <div class="row sp sm" style="margin-top:8px"><span>Protein</span><span class="num">${Math.round(tt.p)} / ${T.pro} g</span></div><div class="bar"><i style="width:${Math.min(100,100*tt.p/T.pro)}%"></i></div></div></a>
  <div class="card"><div class="row sp"><h3>Sets per muscle, last 7 days</h3></div><p class="xs mut" style="margin:4px 0 8px">The shaded zone is 10–20 hard sets a week, a common target for growth.</p>
  ${MUS.map(m=>`<div class="mrow"><span>${MN[m]}</span><div class="bar"><span class="zone" style="left:${1000/maxS}%;width:${1000/maxS}%"></span><i style="width:${Math.min(100,100*ms[m]/maxS)}%;${ms[m]>=10?'background:var(--ok)':''}"></i></div><span class="num" style="text-align:right">${r1(ms[m])}</span></div>`).join('')}</div>
- <div class="card"><h3>Recent personal records</h3>${prs.length?`<div class="list" style="margin-top:6px">${prs.slice(0,4).map(p=>`<div class="row sp"><span><b>${esc(p.n)}</b><br><span class="xs mut">${esc(fD(p.t))}</span></span><span class="num" style="font-size:20px">${isReps(p.n)?Math.round(p.e)+' reps':fW(p.e)+' '+U()}</span></div>`).join('')}</div><p class="xs mut">Estimated one-rep max.</p>`:'<p class="mut sm">Beat your best estimated max on any lift and it shows up here.</p>'}</div>
+ <div class="card"><h3>Recent personal records</h3>${prs.length?`<div class="list" style="margin-top:6px">${prs.slice(0,4).map(p=>`<div class="row sp"><span><b>${esc(p.n)}</b><br><span class="xs mut">${esc(fD(p.t))}</span></span><span class="num" style="font-size:20px">${isReps(p.n)?Math.round(p.e)+ru(p.n):fW(p.e)+' '+U()}</span></div>`).join('')}</div><p class="xs mut">Estimated one-rep max.</p>`:'<p class="mut sm">Beat your best estimated max on any lift and it shows up here.</p>'}</div>
  </div>`}
 
 function vTrain(){const seg=UI.tseg;return`<div class="wrap" style="padding-top:calc(18px + env(safe-area-inset-top))"><h1>Train</h1>
@@ -458,7 +481,7 @@ function vWorkout(){const w=S.activeDoc.w;if(!w)return'<div class="wrap"><div cl
  <div class="row" style="margin-top:18px"><button class="big pri" style="flex:2" data-act="finish">Finish</button><button class="ghost" style="flex:1;min-height:58px" data-act="discard">Discard</button></div>
  <p class="xs mut" style="margin-top:12px">Tap ✓ after each set to start the rest timer. Empty sets are dropped when you finish.</p></div>`}
 function exCard(e,i){const c=isCardio(e.n);const lf=lastFor(e.n);const b=bestE1(e.n).v;
- return`<div class="ex" data-e="${i}"><div class="row sp"><div><h3>${esc(e.n)}</h3><div class="xs mut">${e.tr?`Target ${e.sets.length} × ${esc(e.tr)} · rest ${fRest(e.rest)}<br>`:''}${lf?'Last: '+esc(setSum(lf.e)):'First time'}${b&&!c?` · best ${isReps(e.n)?Math.round(b)+' reps':'e1RM '+fW(b)+' '+U()}`:''}</div></div><div class="row" style="gap:2px"><button class="x" data-act="exUp" data-i="${i}" aria-label="Move up">↑</button><button class="x" data-act="exDel" data-i="${i}" aria-label="Remove exercise">×</button></div></div>
+ return`<div class="ex" data-e="${i}"><div class="row sp"><div><h3>${esc(e.n)}</h3><div class="xs mut">${e.tr?`Target ${e.sets.length} × ${esc(e.tr)} · rest ${fRest(e.rest)}<br>`:''}${lf?'Last: '+esc(setSum(lf.e)):'First time'}${b&&!c?` · best ${isReps(e.n)?Math.round(b)+ru(e.n):'e1RM '+fW(b)+' '+U()}`:''}</div></div><div class="row" style="gap:2px"><button class="x" data-act="exUp" data-i="${i}" aria-label="Move up">↑</button><button class="x" data-act="exDel" data-i="${i}" aria-label="Remove exercise">×</button></div></div>
  <div class="set hd"><span>Set</span><span style="text-align:center">${c?'Minutes':U()}</span><span style="text-align:center">${c?'Distance':'Reps'}</span><span></span></div>
  ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''}" data-e="${i}" data-s="${j}"><span class="num" style="text-align:center">${j+1}</span>${c?`<input inputmode="decimal" data-f="min" value="${s.min||''}" aria-label="Minutes"><input inputmode="decimal" data-f="dist" value="${s.dist||''}" aria-label="Distance">`:`<input inputmode="decimal" data-f="w" value="${s.w!==''&&s.w!=null?fW(num(s.w)):''}" placeholder="${s.ph?fW(s.ph):'0'}" aria-label="Weight"><input inputmode="numeric" data-f="r" value="${s.r||''}" placeholder="${s.rp||''}" aria-label="Reps">`}<button class="chk" data-act="done" aria-label="Mark set done">✓</button></div>`).join('')}
  <div class="row" style="margin-top:6px"><button class="sm ghost" data-act="setAdd" data-i="${i}">+ Set</button>${e.sets.length>1?`<button class="sm ghost" data-act="setDel" data-i="${i}">− Set</button>`:''}</div></div>`}
@@ -472,18 +495,18 @@ function vRanks(){const r=ranks();const bw=curBW();const A=achievements();
  <div id="muspanel">${musPanel(UI.mus)}</div>
  <div class="card"><h3>Tiers</h3><div class="tlist">${TIERS.map(t=>`<span><i class="dot" style="background:${t[2]};color:${t[2]}"></i>${t[1]} <span class="mut">${t[0]}%+</span></span>`).join('')}</div></div>
  <h2>Achievements</h2><div class="ach">${A.map(a=>`<div class="${a[2]?'':'lock'}"><b>${a[2]?'✓ ':''}${esc(a[0])}</b>${esc(a[1])}</div>`).join('')}</div>
- <details class="card" style="margin-top:20px"><summary>How ranks work</summary><p class="sm">Every lift becomes an estimated one-rep max (Epley formula, sets of 15 reps or fewer), divided by your bodyweight and compared with approximate strength standards for people who lift, by sex and adjusted for age. Accessory lifts convert to their main lift with typical ratios, for example incline bench at about 82% of flat bench, or one dumbbell at about 38% of a barbell bench. That's why a single lift is enough to estimate a muscle's rank. Each muscle averages its lifts, with main lifts counting double, and your overall rank averages the muscles you have entered a lift for. A muscle with no lift entered yet starts at Bronze III and does not count toward your overall rank until you enter one. Pull-ups, chin-ups and leg raises use reps. These are estimates from public strength tables, not a live database of other users.</p><p class="xs mut">3D anatomy: BodyParts3D © The Database Center for Life Science, used under a Creative Commons Attribution license and simplified for this app.</p>
+ <details class="card" style="margin-top:20px"><summary>How ranks work</summary><p class="sm">Every lift becomes an estimated one-rep max (Epley formula, sets of 15 reps or fewer), divided by your bodyweight and compared with approximate strength standards for people who lift, by sex and adjusted for age. Accessory lifts convert to their main lift with typical ratios, for example incline bench at about 82% of flat bench, or one dumbbell at about 38% of a barbell bench. That's why a single lift is enough to estimate a muscle's rank. Each muscle averages its lifts, with main lifts counting double, and your overall rank averages the muscles you have entered a lift for. A muscle with no lift entered yet starts at Bronze III and does not count toward your overall rank until you enter one. Pull-ups, chin-ups, leg raises and tibialis raises use reps, and the dead hang uses seconds. Forearm, groin and neck standards come from the same public tables; dead hang and shin standards are rougher, built from common coaching benchmarks. These are estimates from public strength tables, not a live database of other users.</p><p class="xs mut">3D anatomy: BodyParts3D © The Database Center for Life Science, used under a Creative Commons Attribution license and simplified for this app.</p>
  <p class="sm">Each tier has divisions III, II and I.</p></details></div>`}
 function musPanel(m){if(!m)return`<div class="card"><h3>Tap a muscle</h3><p class="sm mut" style="margin-bottom:0">Each muscle is ranked from the lifts that train it. Tap one on the body or above to see its rank and enter your lifts. One lift is enough for an estimate, and more lifts make it more accurate.</p></div>`;
  const r=musRank(m);const L=MUSLIFTS[m].map(n=>liftRank(n)||{n,has:false});const ms=muscleSets(7)[m];
  return`<div class="card glowc"><div class="row" style="gap:12px;flex-wrap:nowrap">${badge(r?r.t:DEF,'bsm')}<div style="flex:1"><h2 style="margin:0">${MN[m]}</h2><div class="sm">${r?`<b style="color:${r.t.col}">${esc(r.t.name+' '+r.t.div)}</b> · stronger than ~${Math.round(r.p)}% · from ${r.L.length} lift${r.L.length>1?'s':''}`:`<b style="color:${DEF.col}">${esc(DEF.name+' '+DEF.div)}</b> · starting rank. Enter any lift below to set your real rank.`}</div></div></div>
  ${r?tierBar(r.p):''}<p class="xs mut" style="margin:4px 0 0">${r1(ms)} sets in the last 7 days${r&&r.L.length===1?' · add another lift to firm up the estimate':''}</p>
- <div class="list" style="margin-top:6px">${L.map(l=>{const db=EX[l.n]&&EX[l.n].e==='dumbbell';return`<div class="lrow"><div><b>${esc(l.n)}</b>${REF[l.n]&&REF[l.n][1]===1?' <span class="tag">main</span>':''}<div class="xs mut">${l.has?`${l.reps?Math.round(l.best)+' reps':'e1RM '+fW(l.best)+' '+U()+(db?' per dumbbell':'')} · <b style="color:${l.t.col}">${esc(l.t.name+' '+l.t.div)}</b>${l.nextAt?` · ${esc(l.t.next[1])} at ${l.reps?l.nextAt+' reps':fW(l.nextAt)+' '+U()}`:''}`:'Not entered yet'}</div></div><button class="sm ${l.has?'ghost':'blue'}" data-act="test" data-n="${esc(l.n)}">${l.has?'Update':'Enter'}</button></div>`}).join('')}</div>
+ <div class="list" style="margin-top:6px">${L.map(l=>{const db=EX[l.n]&&EX[l.n].e==='dumbbell';return`<div class="lrow"><div><b>${esc(l.n)}</b>${isMain(l.n)?' <span class="tag">main</span>':''}<div class="xs mut">${l.has?`${l.reps?Math.round(l.best)+ru(l.n):'e1RM '+fW(l.best)+' '+U()+(db?' per dumbbell':'')} · <b style="color:${l.t.col}">${esc(l.t.name+' '+l.t.div)}</b>${l.nextAt?` · ${esc(l.t.next[1])} at ${l.reps?l.nextAt+ru(l.n):fW(l.nextAt)+' '+U()}`:''}`:'Not entered yet'}</div></div><button class="sm ${l.has?'ghost':'blue'}" data-act="test" data-n="${esc(l.n)}">${l.has?'Update':'Enter'}</button></div>`}).join('')}</div>
  <button class="ghost" style="width:100%;margin-top:12px" data-act="musBuild" data-k="${m}">Build a ${MN[m].toLowerCase()} workout</button></div>`}
 
 /* ---------- 3D body ---------- */
-let T3=null,T3p=null;const FRONT={chest:1,core:1,quads:1,biceps:1,shoulders:1};
-const BRZ3D='#8a5a34',OTHC='#5f4a46',SKINC='#4d5462';/* bronze is toned down on the lit 3D body so it reads as bronze, not orange; muscles outside the ten groups stay neutral */
+let T3=null,T3p=null;const FRONT={chest:1,core:1,quads:1,biceps:1,shoulders:1,forearms:1,adductors:1,hipflexors:1,shins:1,neck:1};
+const BRZ3D='#8a5a34',OTHC='#5f4a46',SKINC='#4d5462';/* bronze is toned down on the lit 3D body so it reads as bronze, not orange; any muscle left outside the groups stays neutral */
 function load3(){return T3p||(T3p=Promise.all([import('./vendor/three.module.min.js'),import('./vendor/meshopt_decoder.module.js'),fetch('body.json').then(r=>{if(!r.ok)throw new Error('meta');return r.json()}),fetch('body.bin').then(r=>{if(!r.ok)throw new Error('bin');return r.arrayBuffer()})])
  .then(async([THREE,dec,meta,bin])=>{await dec.MeshoptDecoder.ready;return build3(THREE,dec.MeshoptDecoder,meta,new Uint8Array(bin))}).catch(e=>{T3p=null;throw e}))}
 function build3(THREE,D,meta,bin){const Rr=new THREE.WebGLRenderer({antialias:true,alpha:true});Rr.setPixelRatio(Math.min(2,devicePixelRatio||1));Rr.setClearColor(0x000000,0);
@@ -621,7 +644,7 @@ function finish(){const w=S.activeDoc.w;const before=ranks();const out={id:w.id,
  const after=ranks();const xp=wXP(out);const up=after.t&&(!before.t||after.t.name+after.t.div!==before.t.name+before.t.div);
  modal(`<div style="text-align:center">${badge(after.d)}<h1 style="margin-top:8px">Workout done</h1><p class="mut">${esc(out.name)} · ${fDur(out.end-out.start)} · ${fK(dW(volume(out)))} ${U()} lifted</p>
  <div class="num" style="font-size:40px;color:var(--acc)">+${xp} XP</div>${up?`<p><b>Rank ${before.t?'up':'unlocked'}: ${esc(after.t.name+' '+after.t.div)}</b></p>`:''}
- ${prs.length?`<div class="card" style="text-align:left"><h3>New personal records</h3>${prs.map(p=>`<div class="row sp" style="margin-top:6px"><span>${esc(p.n)}</span><b class="num">${isReps(p.n)?p.e+' reps':fW(p.e)+' '+U()}</b></div>`).join('')}</div>`:''}
+ ${prs.length?`<div class="card" style="text-align:left"><h3>New personal records</h3>${prs.map(p=>`<div class="row sp" style="margin-top:6px"><span>${esc(p.n)}</span><b class="num">${isReps(p.n)?p.e+ru(p.n):fW(p.e)+' '+U()}</b></div>`).join('')}</div>`:''}
  <button class="big blue" data-act="closeHome" style="margin-top:12px">Done</button></div>`);go('home')}
 let restEnd=0,restLen=90,restInt=null;
 function startRest(sec){restLen=sec;restEnd=now()+sec*1000;$('#rest').classList.add('on');clearInterval(restInt);restInt=setInterval(restTick,250);restTick()}
@@ -640,17 +663,25 @@ function genPlan(){const M=(UI.bsel.length?UI.bsel:PRESETS[suggestSplit()]).slic
  // round-robin through muscles so each one rests while the other works: chest, triceps, chest, triceps...
  const Q=M.map(m=>(SLOTS[m]||[]).map((o,si)=>({m,si,o})));const seq=[];for(let r=0;r<4;r++)for(const q of Q)if(q[r])seq.push(q[r]);
  const used=new Set(),pick=[];let mins=0;const gymish=UI.beq!=='bw';
- for(const sl of seq){let ok=sl.o.filter(n=>EX[n]&&allowEq(EX[n].e)&&!used.has(n));if(gymish){const nb=ok.filter(n=>EX[n].e!=='bodyweight'||n==='Pull-Up'||n==='Chin-Up'||n==='Dips'||n==='Hanging Leg Raise');if(nb.length)ok=nb}if(!ok.length)continue;
+ for(const sl of seq){let ok=sl.o.filter(n=>EX[n]&&allowEq(EX[n].e)&&!used.has(n));if(gymish){const nb=ok.filter(n=>EX[n].e!=='bodyweight'||n==='Pull-Up'||n==='Chin-Up'||n==='Dips'||n==='Hanging Leg Raise'||n==='Hanging Knee Raise'||n==='Tibialis Raise');if(nb.length)ok=nb}if(!ok.length)continue;
   const n=sl.si===0?(R()<.75||ok.length<2?ok[0]:ok[1]):ok[Math.floor(R()*Math.min(2,ok.length))];const pe=planEx(EX[n],sl.si);const t=estMin(pe);
-  if(pick.length>=2&&mins+t>UI.btime+2)continue;used.add(n);pick.push(pe);mins+=t}
- // order: keep priority (heavy first) but never repeat the same muscle or movement pattern back to back when avoidable
- const out=[];const rest=pick.slice();while(rest.length){const pv=out[out.length-1];const mus=x=>ex(x.n).m[0];
-  let i=pv?rest.findIndex(x=>mus(x)!==mus(pv)&&(!fam(x.n)||fam(x.n)!==fam(pv.n))):0;if(i<0)i=rest.findIndex(x=>!fam(x.n)||fam(x.n)!==fam(pv.n));if(i<0)i=0;out.push(rest.splice(i,1)[0])}
+  if(pick.length>=2&&mins+t>UI.btime+2)continue;used.add(n);sl.done=1;pick.push(pe);mins+=t}
+ // if one movement pattern (say presses) outnumbers everything else it cannot alternate, so swap the last one for a different movement
+ for(let g=0;g<6;g++){const k=Object.keys(FAM).find(k=>{const c=pick.filter(x=>fam(x.n)===k).length;return c>pick.length-c+1});if(!k)break;
+  const gone=pick.splice(pick.map(x=>fam(x.n)).lastIndexOf(k),1)[0];mins-=estMin(gone);
+  for(const sl of seq){if(sl.done)continue;let ok=sl.o.filter(n=>EX[n]&&allowEq(EX[n].e)&&!used.has(n)&&fam(n)!==k);if(gymish){const nb=ok.filter(n=>EX[n].e!=='bodyweight');if(nb.length)ok=nb}if(!ok.length)continue;
+   const pe=planEx(EX[ok[0]],sl.si);const t=estMin(pe);if(mins+t>UI.btime+2)continue;used.add(ok[0]);sl.done=1;pick.push(pe);mins+=t;break}}
+ // order: keep priority (heavy first) but never repeat the same movement pattern back to back, and avoid the same muscle twice in a row.
+ // A pattern that makes up half of what is left has to go now, otherwise two of it end up next to each other at the end.
+ const out=[];const rest=pick.slice();const mus=x=>ex(x.n).m[0];const cnt=k=>rest.filter(x=>fam(x.n)===k).length;
+ while(rest.length){const pv=out[out.length-1];let c=rest.filter(x=>!pv||!fam(x.n)||fam(x.n)!==fam(pv.n));if(!c.length)c=rest;
+  const need=c.filter(x=>{const k=fam(x.n);return k&&cnt(k)>rest.length-cnt(k)});let pool=need.length?need:c;
+  const dm=pool.filter(x=>!pv||mus(x)!==mus(pv));if(dm.length)pool=dm;out.push(rest.splice(rest.indexOf(pool[0]),1)[0])}
  const nm=Object.entries(PRESETS).find(([k,v])=>v.length===M.length&&v.every(x=>M.includes(x)));
  UI.plan={name:(nm?nm[0]:M.map(m=>MN[m]).slice(0,3).join(' + '))+' · '+G.n,ex:out,mins:Math.round(mins)};if(!out.length)toast('No exercises match that equipment. Try another option.')}
 function estMin(e){return e.sets*(.75+e.rest/60)+1}
-function planEx(e,si){const G=GOALS[UI.bgoal];const role=e.t==='c'?(si===0?'main':'sec'):'iso';const[sets,lo,hi,rest]=G[role];const pl=e.n.startsWith('Plank');return{n:e.n,sets,lo:pl?30:lo,hi:pl?60:hi,reps:pl?60:hi,rest,role}}
-const repTxt=e=>e.lo?e.lo+'–'+e.hi+(e.n.startsWith('Plank')?' s':''):String(e.reps||'');
+function planEx(e,si){const G=GOALS[UI.bgoal];const role=e.t==='c'?(si===0?'main':'sec'):'iso';const[sets,lo,hi,rest]=G[role];const pl=ru(e.n)===' sec';return{n:e.n,sets,lo:pl?30:lo,hi:pl?60:hi,reps:pl?60:hi,rest,role}}
+const repTxt=e=>e.lo?e.lo+'–'+e.hi+(ru(e.n)===' sec'?' s':''):String(e.reps||'');
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,k=b.dataset.k,i=+b.dataset.i;const w=S.activeDoc.w;
@@ -737,7 +768,7 @@ function svPrev(){const s=UI.sv;if(!s)return;const q=s.q;const e=$('#svq');if(e)
 function svCommit(){const s=UI.sv;const q=s.q;if(!(q>0)){toast('Pick an amount');return}const meal=$('#svm').value;const tot={c:Math.round(s.b.c*q),p:r1(s.b.p*q),cb:r1(s.b.cb*q),f:r1(s.b.f*q)};
  if(s.edit){const F=S.food[s.edit.d];const it=F&&F.items.find(x=>x.id===s.edit.id);if(it){Object.assign(it,tot,{q,b:s.b,meal});save('f_'+s.edit.d)}closeM();render();toast('Updated');return}
  closeM();addFood({n:s.n,sv:s.sv,q,b:s.b,meal})}
-function testModal(n){const rp=isReps(n);const db=EX[n]&&EX[n].e==='dumbbell';const lb=bestE1(n);modal(`<div class="row sp"><h2 style="margin:0">${esc(n)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div><p class="sm mut">${rp?'Enter your best set of strict reps.':'Enter your best recent set. Any weight and reps works, and the app estimates your one-rep max.'} It is saved as a short entry today and the muscle's rank updates.</p><form id="tform" data-n="${esc(n)}"><div class="grid2">${rp?'':`<label>${db?'Weight per dumbbell':'Weight'} (${U()})<input id="tw" inputmode="decimal"></label>`}<label>Reps<input id="tr" inputmode="numeric" value="${rp?'':5}"></label></div><button class="pri" style="width:100%;margin-top:12px" type="submit">Save and rank</button></form>${lb.v?`<p class="xs mut">Current best: ${rp?Math.round(lb.v)+' reps':'e1RM '+fW(lb.v)+' '+U()}</p>`:''}`)}
+function testModal(n){const rp=isReps(n);const db=EX[n]&&EX[n].e==='dumbbell';const lb=bestE1(n);modal(`<div class="row sp"><h2 style="margin:0">${esc(n)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div><p class="sm mut">${rp?(ru(n)===' sec'?'Enter your longest hold in seconds.':'Enter your best set of strict reps.'):'Enter your best recent set. Any weight and reps works, and the app estimates your one-rep max.'} It is saved as a short entry today and the muscle's rank updates.</p><form id="tform" data-n="${esc(n)}"><div class="grid2">${rp?'':`<label>${db?'Weight per dumbbell':'Weight'} (${U()})<input id="tw" inputmode="decimal"></label>`}<label>${ru(n)===' sec'?'Seconds':'Reps'}<input id="tr" inputmode="numeric" value="${rp?'':5}"></label></div><button class="pri" style="width:100%;margin-top:12px" type="submit">Save and rank</button></form>${lb.v?`<p class="xs mut">Current best: ${rp?Math.round(lb.v)+ru(n):'e1RM '+fW(lb.v)+' '+U()}</p>`:''}`)}
 
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='wname'&&S.activeDoc.w){S.activeDoc.w.name=t.value;saveSoon('active');return}if(t.id==='pq'){pickList();return}if(t.id==='aq'){amtPrev();return}if(t.id==='svin'&&UI.sv){const q=num(t.value);if(q>0){UI.sv.q=q;svPrev()}return}if(t.id==='fs'){$('#fsl').innerHTML=foodChips(t.value);return}
  const row=t.closest('.set[data-s]');if(row&&S.activeDoc.w){const s=S.activeDoc.w.ex[+row.dataset.e].sets[+row.dataset.s];const f=t.dataset.f;if(f==='w')s.w=t.value===''?'':toLb(num(t.value));else s[f]=t.value===''?'':num(t.value);saveLocal();saveSoon('active')}});

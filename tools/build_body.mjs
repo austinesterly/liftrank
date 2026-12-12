@@ -8,23 +8,29 @@ const [, , MODELS, STLDIR, OUT] = process.argv;
 const atlas = JSON.parse(fs.readFileSync(path.join(MODELS, 'atlas.json'), 'utf8'));
 const chunks = atlas.chunks.map(c => fs.readFileSync(path.join(MODELS, path.basename(c.url))));
 
-const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core', 'other', 'tendon', 'bone', 'fill', 'skin'];
+const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core', 'forearms', 'adductors', 'hipflexors', 'neck', 'shins', 'other', 'tendon', 'bone', 'fill', 'skin'];
 const EXCLUDE = /of (left|right) (foot|hand)|hallucis brevis|digitorum brevis|(abductor|flexor) pollicis brevis|opponens|lumbrical|inteross|flexor accessorius|abductor hallucis|adductor hallucis|adductor pollicis|abductor digiti|flexor digiti|papillary|arytenoid|cricothyroid|vocalis|aryepiglott|veli palatini|uvular|palpebrae|genioglossus|hyoglossus|geniohyoid|sphincter|perineal|coccygeus|puborectalis|diaphragm|innermost intercostal|internal intercostal|transversus thoracis|rotator|interspinal|intertransvers|levatores costarum|longus colli|longus capitis|rectus capitis|obliquus capitis|(superior|inferior|medial|lateral) rectus$|(superior|inferior) oblique$|obturator|gemellus|piriformis|quadratus femoris|platysma|serratus posterior|semispinalis thoracis|semispinalis cervicis|iliocostalis cervicis|longissimus c|splenius cervicis|pectoralis minor|check ligament|membrane|retinaculum|intermediate tendon|tendon of|plantar ligament/;
 const RULES = [
-  ['chest', /pectoralis major/, 1800],
+  ['chest', /pectoralis major|subclavius/, 1800],
   ['shoulders', /deltoid/, 1500],
-  ['back', /trapezius|latissimus|rhomboid|teres major|teres minor|infraspinatus|supraspinatus|iliocostalis lumborum|iliocostalis thoracis|longissimus thoracis|spinalis thoracis|^spinalis$/, 1500],
+  ['back', /trapezius|latissimus|rhomboid|teres major|teres minor|infraspinatus|supraspinatus|subscapularis|iliocostalis lumborum|iliocostalis thoracis|longissimus thoracis|spinalis thoracis|^spinalis$/, 1500],
   ['hamstrings', /biceps femoris|semitendinosus|semimembranosus/, 1200],
   ['biceps', /biceps brachii|brachialis|coracobrachialis/, 1200],
   ['triceps', /triceps brachii|anconeus/, 1200],
   ['core', /rectus abdominis|external oblique/, 3200],
-  ['quads', /rectus femoris|vastus|sartorius/, 1400],
+  ['core', /serratus anterior/, 1600],
+  ['core', /external intercostal/, 1500],
+  ['quads', /rectus femoris|vastus/, 1400],
+  ['hipflexors', /sartorius|tensor fasciae latae|iliacus|psoas major/, 1000],
   ['glutes', /gluteus/, 1400],
   ['calves', /gastrocnemius|soleus|plantaris/, 1200],
+  ['calves', /tibialis posterior|flexor digitorum longus|flexor hallucis longus|popliteus/, 520],
   ['tendon', /calcaneal tendon|iliotibial tract|linea alba/, 500],
-  ['other', /serratus anterior/, 1600],
-  ['other', /external intercostal/, 1500],
-  ['other', /brachioradialis|extensor carpi|flexor carpi|extensor digitorum|extensor digiti minimi|extensor indicis|extensor pollicis|abductor pollicis longus|flexor digitorum superficialis|flexor digitorum profundus|flexor pollicis longus|palmaris longus|pronator teres|pronator quadratus|supinator|sternocleidomastoid|splenius capitis|semispinalis capitis|levator scapulae|scalenus|omohyoid|sternohyoid|sternothyroid|thyrohyoid|digastric|mylohyoid|stylohyoid|subscapularis|subclavius|adductor longus|adductor brevis|adductor magnus|adductor minimus|gracilis|pectineus|tensor fasciae latae|iliacus|psoas major|tibialis anterior|tibialis posterior|fibularis|extensor hallucis longus|flexor digitorum longus|flexor hallucis longus|popliteus/, 520],
+  ['shins', /tibialis anterior|fibularis|extensor hallucis longus|extensor digitorum longus/, 700],
+  ['forearms', /brachioradialis|extensor carpi|flexor carpi|extensor digitorum$|extensor digiti minimi|extensor indicis|extensor pollicis|abductor pollicis longus|flexor digitorum superficialis|flexor digitorum profundus|flexor pollicis longus|palmaris longus|pronator teres|pronator quadratus|supinator/, 520],
+  ['adductors', /adductor longus|adductor brevis|adductor magnus|adductor minimus|gracilis|pectineus/, 800],
+  ['fill', /thyrohyoid ligament|stylohyoid ligament/, 200],
+  ['neck', /sternocleidomastoid|splenius capitis|semispinalis capitis|levator scapulae|scalenus|omohyoid|sternohyoid|sternothyroid|thyrohyoid|digastric|mylohyoid|stylohyoid/, 520],
   ['fill', /^trachea$|thyroid cartilage|cricoid cartilage|inferior pharyngeal constrictor|^hyoid bone$/, 500],
   ['bone', /\brib$|costal cartilage/, 200],
   ['bone', /vertebra$|^atlas$|^axis$/, 120],
@@ -245,6 +251,7 @@ for (const g of GROUPS) {
     for (let i = 0; i < p.m.idx.length; i++) IDX[io + i] = p.m.idx[i] + vo;
     vo += p.m.pos.length / 3; io += p.m.idx.length; names.push(p.name);
   }
+  if (io === start) continue;
   groups.push({ id: g, start, count: io - start, center: [cx / cn, cy / cn, cz / cn].map(x => +x.toFixed(4)), parts: names.length });
   console.log(g.padEnd(11), String((io - start) / 3).padStart(7), 'tris', names.length, 'parts');
 }
