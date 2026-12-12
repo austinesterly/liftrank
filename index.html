@@ -173,7 +173,7 @@ calf:{n:'Standing Calf Raise',m:[.5,1,1.75,2.75,3.75],f:[.25,.6,1.1,1.75,2.5]},
 abs:{n:'Hanging Leg Raise',m:[1,5,12,20,30],f:[1,3,8,15,25],reps:1}
 };
 const PCT=[5,20,50,80,95];
-const TIERS=[[0,'Iron','#7d8392'],[10,'Bronze','#b8743a'],[25,'Silver','#9eabc0'],[40,'Gold','#e2ad14'],[60,'Platinum','#2fbfb6'],[75,'Diamond','#4f86ff'],[90,'Master','#a94ef0'],[97,'Legend','#ff4fd8']];
+const TIERS=[[0,'Iron','#7d8392'],[10,'Bronze','#a9703d'],[25,'Silver','#9eabc0'],[40,'Gold','#e2ad14'],[60,'Platinum','#2fbfb6'],[75,'Diamond','#4f86ff'],[90,'Master','#a94ef0'],[97,'Legend','#ff4fd8']];
 const PRESETS={Push:['chest','shoulders','triceps'],Pull:['back','biceps'],Legs:['quads','hamstrings','glutes','calves'],Upper:['chest','back','shoulders','biceps','triceps'],Lower:['quads','hamstrings','glutes','calves','core'],'Full body':['chest','back','quads','hamstrings','shoulders','core'],Arms:['biceps','triceps']};
 // [sets, low reps, high reps, rest seconds] by role. Heavy compounds first with longer rest, then
 // secondary compounds, then isolation work in higher rep ranges with shorter rest.
@@ -357,12 +357,13 @@ function stdOf(k){const s=STD[k];const t=S.profile.sex==='f'?s.f:s.m;const f=s.r
 function toPct(x,T){if(x<=0)return 0;if(x<=T[0])return PCT[0]*x/T[0];for(let i=1;i<5;i++)if(x<=T[i])return PCT[i-1]+(PCT[i]-PCT[i-1])*(x-T[i-1])/(T[i]-T[i-1]);return Math.min(99.9,95+4.9*(1-Math.exp(-(x-T[4])/(T[4]*.15))))}
 function fromPct(p,T){if(p<=PCT[0])return T[0]*p/PCT[0];for(let i=1;i<5;i++)if(p<=PCT[i])return T[i-1]+(T[i]-T[i-1])*(p-PCT[i-1])/(PCT[i]-PCT[i-1]);return T[4]-T[4]*.15*Math.log(1-Math.min(.999,(p-95)/4.9))}
 function tierOf(p){let i=0;for(let j=0;j<TIERS.length;j++)if(p>=TIERS[j][0])i=j;const lo=TIERS[i][0],hi=i+1<TIERS.length?TIERS[i+1][0]:100;const div=i===TIERS.length-1?'':['III','II','I'][Math.min(2,Math.floor(3*(p-lo)/(hi-lo)))];return{i,name:TIERS[i][1],col:TIERS[i][2],div,next:TIERS[i+1]}}
+const DEF=tierOf(TIERS[1][0]);/* muscles with no lift entered yet start here: Bronze III */
 function liftRank(n,beforeMs){const rf=REF[n];if(!rf)return null;const sd=STD[rf[0]];const b=bestE1(n,beforeMs);if(!b.v)return{n,has:false};const bw=curBW();
  const x=sd.reps?b.v/rf[1]:b.v/rf[1]/bw;const T=stdOf(rf[0]);const p=toPct(x,T);const t=tierOf(p);let nextAt=null;
  if(t.next){const nx=fromPct(t.next[0],T);nextAt=sd.reps?Math.ceil(nx*rf[1]):nx*bw*rf[1]}
  return{n,has:true,best:b.v,set:b.s,p,t,nextAt,reps:!!sd.reps,main:rf[1]===1}}
 function musRank(m,beforeMs){const L=(MUSLIFTS[m]||[]).map(n=>liftRank(n,beforeMs)).filter(l=>l&&l.has);if(!L.length)return null;let sw=0,sp=0;for(const l of L){const w=l.main?2:1;sw+=w;sp+=w*l.p}const p=sp/sw;return{p,t:tierOf(p),L}}
-function ranks(beforeMs){const M=MUS.map(m=>({m,r:musRank(m,beforeMs)}));const h=M.filter(x=>x.r);const p=h.length?h.reduce((a,x)=>a+x.r.p,0)/h.length:0;return{M,h,p,t:h.length?tierOf(p):null}}
+function ranks(beforeMs){const M=MUS.map(m=>({m,r:musRank(m,beforeMs)}));const h=M.filter(x=>x.r);const p=h.length?h.reduce((a,x)=>a+x.r.p,0)/h.length:0;return{M,h,p,t:h.length?tierOf(p):null,d:h.length?tierOf(p):DEF}}
 function wXP(w){let x=50+Math.floor(volume(w)/100)+25*((w.prs||[]).length);for(const e of w.ex)if(isCardio(e.n))for(const s of e.sets)x+=Math.round(2*num(s.min));return x}
 function level(){let xp=W().reduce((a,w)=>a+wXP(w),0);let L=1,need=200;while(xp>=need){xp-=need;L++;need=200+50*(L-1)}return{L,xp,need}}
 function streak(){const g=S.profile.weekGoal||3;const cnt={};for(const w of W()){if(w.test)continue;const k=weekStart(w.start);cnt[k]=(cnt[k]||0)+1}
@@ -410,8 +411,8 @@ function vHome(){const r=ranks(),L=level(),st=streak(),T=targets(),tt=dayTot(tod
  const maxS=Math.max(20,...Object.values(ms));
  return`<div class="band"><div class="wrap">
  <div class="row sp"><span class="mut sm">${esc(fD(now()))}</span><span class="sm">${st.s?`<b>${st.s}-week streak</b>`:'Start a streak this week'}</span></div>
- <div class="hero" style="margin-top:10px">${badge(r.t)}<div><div class="mut sm">Overall rank</div><h1>${r.t?esc(r.t.name+' '+r.t.div):'Unranked'}</h1>
- <div class="sm" style="margin-top:6px">${r.h.length?`Stronger than about ${Math.round(r.p)}% of lifters like you, across ${r.h.length} ranked muscle${r.h.length>1?'s':''}`:'Tap Ranks, pick a muscle and enter one lift to get ranked'}</div></div></div>
+ <div class="hero" style="margin-top:10px">${badge(r.d)}<div><div class="mut sm">Overall rank</div><h1>${esc(r.d.name+' '+r.d.div)}</h1>
+ <div class="sm" style="margin-top:6px">${r.h.length?`Stronger than about ${Math.round(r.p)}% of lifters like you, across ${r.h.length} ranked muscle${r.h.length>1?'s':''}`:'Everyone starts at Bronze. Tap Ranks, pick a muscle and enter one lift to set your real rank'}</div></div></div>
  <div class="lv"><div class="row sp sm"><b>Level ${L.L}</b><span class="mut">${L.xp} / ${L.need} XP</span></div><div class="bar"><i style="width:${100*L.xp/L.need}%"></i></div></div>
  </div></div><div class="wrap">
  <div style="margin-top:16px">${act?`<button class="big pri" data-act="goW">Resume workout · ${esc(act.name)}</button>`:`<button class="big pri" data-act="quick" data-k="${sug}">Start ${sug} day</button><div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-act="empty">Empty workout</button><button class="ghost" style="flex:1" data-act="go" data-v="train">Build a workout</button></div><p class="xs mut" style="margin:6px 2px 0">${sug} is suggested because those muscles have had the least work in the last 3 days.</p>`}</div>
@@ -463,26 +464,26 @@ function exCard(e,i){const c=isCardio(e.n);const lf=lastFor(e.n);const b=bestE1(
  <div class="row" style="margin-top:6px"><button class="sm ghost" data-act="setAdd" data-i="${i}">+ Set</button>${e.sets.length>1?`<button class="sm ghost" data-act="setDel" data-i="${i}">− Set</button>`:''}</div></div>`}
 
 function vRanks(){const r=ranks();const bw=curBW();const A=achievements();
- return`<div class="band"><div class="wrap"><div class="hero">${badge(r.t)}<div><div class="mut sm">Overall · ${S.profile.sex==='f'?'women':'men'}, ${S.profile.age}, ${fW(bw)} ${U()}</div><h1>${r.t?esc(r.t.name+' '+r.t.div):'Unranked'}</h1>${r.t?`<div class="sm" style="margin-top:6px">Top ${Math.max(1,Math.round(100-r.p))}% of lifters · ${r.h.length} of ${MUS.length} muscles ranked</div>`:'<div class="sm" style="margin-top:6px">Tap a muscle and enter one lift to get ranked.</div>'}</div></div>
+ return`<div class="band"><div class="wrap"><div class="hero">${badge(r.d)}<div><div class="mut sm">Overall · ${S.profile.sex==='f'?'women':'men'}, ${S.profile.age}, ${fW(bw)} ${U()}</div><h1>${esc(r.d.name+' '+r.d.div)}</h1>${r.t?`<div class="sm" style="margin-top:6px">Top ${Math.max(1,Math.round(100-r.p))}% of lifters · from ${r.h.length} of ${MUS.length} muscles</div>`:'<div class="sm" style="margin-top:6px">Starting rank. Tap a muscle and enter one lift to set your real rank.</div>'}</div></div>
  ${r.h.length?tierBar(r.p,1):''}</div></div>
  <div class="wrap"><div class="b3wrap"><div id="body3d" class="b3d"></div><div class="b3ctl"><button data-act="z3" data-n="1" aria-label="Zoom in">+</button><button data-act="z3" data-n="-1" aria-label="Zoom out">−</button><button data-act="z3r" aria-label="Reset view">⟲</button></div></div>
- <p class="xs mut" style="text-align:center;margin:8px 0">Drag to spin, pinch or use + to zoom, tap a muscle. Ranked muscles light up in their rank's color.</p>
- <div class="chips" style="justify-content:center">${MUS.map(m=>{const mr=r.M.find(x=>x.m===m).r;return`<button class="chip ${UI.mus===m?'on':''}" data-act="mus3" data-k="${m}"><i class="dot" style="background:${mr?mr.t.col:'#4a4f5c'};color:${mr?mr.t.col:'transparent'}"></i>${MN[m]}</button>`}).join('')}</div>
+ <p class="xs mut" style="text-align:center;margin:8px 0">Drag to spin, pinch or use + to zoom, tap a muscle. Every muscle starts at Bronze and takes its real rank's color once you enter a lift.</p>
+ <div class="chips" style="justify-content:center">${MUS.map(m=>{const mr=r.M.find(x=>x.m===m).r;return`<button class="chip ${UI.mus===m?'on':''}" data-act="mus3" data-k="${m}"><i class="dot" style="background:${mr?mr.t.col:DEF.col};color:${mr?mr.t.col:'transparent'}"></i>${MN[m]}</button>`}).join('')}</div>
  <div id="muspanel">${musPanel(UI.mus)}</div>
  <div class="card"><h3>Tiers</h3><div class="tlist">${TIERS.map(t=>`<span><i class="dot" style="background:${t[2]};color:${t[2]}"></i>${t[1]} <span class="mut">${t[0]}%+</span></span>`).join('')}</div></div>
  <h2>Achievements</h2><div class="ach">${A.map(a=>`<div class="${a[2]?'':'lock'}"><b>${a[2]?'✓ ':''}${esc(a[0])}</b>${esc(a[1])}</div>`).join('')}</div>
- <details class="card" style="margin-top:20px"><summary>How ranks work</summary><p class="sm">Every lift becomes an estimated one-rep max (Epley formula, sets of 15 reps or fewer), divided by your bodyweight and compared with approximate strength standards for people who lift, by sex and adjusted for age. Accessory lifts convert to their main lift with typical ratios, for example incline bench at about 82% of flat bench, or one dumbbell at about 38% of a barbell bench. That's why a single lift is enough to estimate a muscle's rank. Each muscle averages its lifts, with main lifts counting double, and your overall rank averages your ranked muscles. Pull-ups, chin-ups and leg raises use reps. These are estimates from public strength tables, not a live database of other users.</p><p class="xs mut">3D anatomy: BodyParts3D © The Database Center for Life Science, used under a Creative Commons Attribution license and simplified for this app.</p>
+ <details class="card" style="margin-top:20px"><summary>How ranks work</summary><p class="sm">Every lift becomes an estimated one-rep max (Epley formula, sets of 15 reps or fewer), divided by your bodyweight and compared with approximate strength standards for people who lift, by sex and adjusted for age. Accessory lifts convert to their main lift with typical ratios, for example incline bench at about 82% of flat bench, or one dumbbell at about 38% of a barbell bench. That's why a single lift is enough to estimate a muscle's rank. Each muscle averages its lifts, with main lifts counting double, and your overall rank averages the muscles you have entered a lift for. A muscle with no lift entered yet starts at Bronze III and does not count toward your overall rank until you enter one. Pull-ups, chin-ups and leg raises use reps. These are estimates from public strength tables, not a live database of other users.</p><p class="xs mut">3D anatomy: BodyParts3D © The Database Center for Life Science, used under a Creative Commons Attribution license and simplified for this app.</p>
  <p class="sm">Each tier has divisions III, II and I.</p></details></div>`}
 function musPanel(m){if(!m)return`<div class="card"><h3>Tap a muscle</h3><p class="sm mut" style="margin-bottom:0">Each muscle is ranked from the lifts that train it. Tap one on the body or above to see its rank and enter your lifts. One lift is enough for an estimate, and more lifts make it more accurate.</p></div>`;
  const r=musRank(m);const L=MUSLIFTS[m].map(n=>liftRank(n)||{n,has:false});const ms=muscleSets(7)[m];
- return`<div class="card glowc"><div class="row" style="gap:12px;flex-wrap:nowrap">${badge(r?r.t:null,'bsm')}<div style="flex:1"><h2 style="margin:0">${MN[m]}</h2><div class="sm">${r?`<b style="color:${r.t.col}">${esc(r.t.name+' '+r.t.div)}</b> · stronger than ~${Math.round(r.p)}% · from ${r.L.length} lift${r.L.length>1?'s':''}`:'Not ranked yet. Enter any lift below.'}</div></div></div>
+ return`<div class="card glowc"><div class="row" style="gap:12px;flex-wrap:nowrap">${badge(r?r.t:DEF,'bsm')}<div style="flex:1"><h2 style="margin:0">${MN[m]}</h2><div class="sm">${r?`<b style="color:${r.t.col}">${esc(r.t.name+' '+r.t.div)}</b> · stronger than ~${Math.round(r.p)}% · from ${r.L.length} lift${r.L.length>1?'s':''}`:`<b style="color:${DEF.col}">${esc(DEF.name+' '+DEF.div)}</b> · starting rank. Enter any lift below to set your real rank.`}</div></div></div>
  ${r?tierBar(r.p):''}<p class="xs mut" style="margin:4px 0 0">${r1(ms)} sets in the last 7 days${r&&r.L.length===1?' · add another lift to firm up the estimate':''}</p>
  <div class="list" style="margin-top:6px">${L.map(l=>{const db=EX[l.n]&&EX[l.n].e==='dumbbell';return`<div class="lrow"><div><b>${esc(l.n)}</b>${REF[l.n]&&REF[l.n][1]===1?' <span class="tag">main</span>':''}<div class="xs mut">${l.has?`${l.reps?Math.round(l.best)+' reps':'e1RM '+fW(l.best)+' '+U()+(db?' per dumbbell':'')} · <b style="color:${l.t.col}">${esc(l.t.name+' '+l.t.div)}</b>${l.nextAt?` · ${esc(l.t.next[1])} at ${l.reps?l.nextAt+' reps':fW(l.nextAt)+' '+U()}`:''}`:'Not entered yet'}</div></div><button class="sm ${l.has?'ghost':'blue'}" data-act="test" data-n="${esc(l.n)}">${l.has?'Update':'Enter'}</button></div>`}).join('')}</div>
  <button class="ghost" style="width:100%;margin-top:12px" data-act="musBuild" data-k="${m}">Build a ${MN[m].toLowerCase()} workout</button></div>`}
 
 /* ---------- 3D body ---------- */
 let T3=null,T3p=null;const FRONT={chest:1,core:1,quads:1,biceps:1,shoulders:1};
-const RED='#b9534b',RED2='#96463f',SKINC='#4d5462';
+const BRZ3D='#8a5a34',OTHC='#5f4a46',SKINC='#4d5462';/* bronze is toned down on the lit 3D body so it reads as bronze, not orange; muscles outside the ten groups stay neutral */
 function load3(){return T3p||(T3p=Promise.all([import('./vendor/three.module.min.js'),import('./vendor/meshopt_decoder.module.js'),fetch('body.json').then(r=>{if(!r.ok)throw new Error('meta');return r.json()}),fetch('body.bin').then(r=>{if(!r.ok)throw new Error('bin');return r.arrayBuffer()})])
  .then(async([THREE,dec,meta,bin])=>{await dec.MeshoptDecoder.ready;return build3(THREE,dec.MeshoptDecoder,meta,new Uint8Array(bin))}).catch(e=>{T3p=null;throw e}))}
 function build3(THREE,D,meta,bin){const Rr=new THREE.WebGLRenderer({antialias:true,alpha:true});Rr.setPixelRatio(Math.min(2,devicePixelRatio||1));Rr.setClearColor(0x000000,0);
@@ -504,7 +505,7 @@ function build3(THREE,D,meta,bin){const Rr=new THREE.WebGLRenderer({antialias:tr
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=shade;')};return m};
  const G=new THREE.Group();sc.add(G);const body=new THREE.Group();const cy=(meta.min[1]+meta.max[1])/2;body.position.set(0,-cy,0);G.add(body);
  const mats={},meshes=[],cen={};
- for(const g of meta.groups){const isM=MUS.includes(g.id);const mat=isM?mk(RED,1):g.id==='other'?mk(RED2,1):g.id==='skin'?mk(SKINC,0,{roughness:.62,side:THREE.DoubleSide}):g.id==='fill'?mk('#8a5049',0,{roughness:.7,side:THREE.DoubleSide}):mk(g.id==='bone'?'#d8d0bf':'#ece5d6',0,{roughness:.6});
+ for(const g of meta.groups){const isM=MUS.includes(g.id);const mat=isM?mk(BRZ3D,1):g.id==='other'?mk(OTHC,1):g.id==='skin'?mk(SKINC,0,{roughness:.62,side:THREE.DoubleSide}):g.id==='fill'?mk('#57433f',0,{roughness:.7,side:THREE.DoubleSide}):mk(g.id==='bone'?'#d8d0bf':'#ece5d6',0,{roughness:.6});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',aP);geo.setAttribute('normal',aN);geo.setAttribute('fiber',aF);geo.setAttribute('ao',aO);geo.setIndex(new THREE.BufferAttribute(idx.subarray(g.start,g.start+g.count),1));
   geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,cy,0),1.1);const o=new THREE.Mesh(geo,mat);if(isM){o.userData.m=g.id;mats[g.id]=mat;cen[g.id]=g.center[1]-cy}body.add(o);meshes.push(o)}
  T3={THREE,R:Rr,sc,cam,G,mats,cen,all:meshes,dist:3.35,rx:.04,ry:0,ty:0,tyT:null,try:null,auto:true,raf:0,ray:new THREE.Raycaster(),v2:new THREE.Vector2()};bind3();return T3}
@@ -522,7 +523,7 @@ function pick3(e){const t=T3,r=t.R.domElement.getBoundingClientRect();t.v2.set((
 function selMus(m,turn){UI.mus=m;paint3();if(T3){T3.auto=false;if(turn)T3.try=FRONT[m]?0:Math.PI;T3.tyT=T3.dist<2.9?T3.cen[m]:0}
  const p=$('#muspanel');if(p){p.innerHTML=musPanel(m);if(turn===false)p.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
  document.querySelectorAll('[data-act=mus3]').forEach(b=>b.classList.toggle('on',b.dataset.k===m))}
-function paint3(){const t=T3;if(!t)return;for(const m of MUS){const mr=musRank(m);const col=new t.THREE.Color(mr?mr.t.col:RED);const mat=t.mats[m];if(!mat)continue;mat.color.copy(col);mat.emissive.copy(col);mat.emissiveIntensity=UI.mus===m?.75:(mr?.22:0)}t.dirty=true}
+function paint3(){const t=T3;if(!t)return;for(const m of MUS){const mr=musRank(m);const tt=mr?mr.t:DEF;const col=new t.THREE.Color(tt.i===1?BRZ3D:tt.col);const mat=t.mats[m];if(!mat)continue;mat.color.copy(col);mat.emissive.copy(col);mat.emissiveIntensity=UI.mus===m?.75:(mr?.22:0)}t.dirty=true}
 const ro3=new ResizeObserver(()=>size3());
 function size3(){const t=T3;if(!t)return;const h=t.R.domElement.parentElement;if(!h)return;const w=h.clientWidth,hh=h.clientHeight;if(!w||!hh)return;t.R.setSize(w,hh,false);t.cam.aspect=w/hh;t.cam.updateProjectionMatrix();t.dirty=true}
 function mount3(){const host=$('#body3d');if(!host)return;if(T3&&T3.R.domElement){host.appendChild(T3.R.domElement);size3();paint3();loop3();return}
@@ -618,7 +619,7 @@ function finish(){const w=S.activeDoc.w;const before=ranks();const out={id:w.id,
  const prs=[];for(const e of out.ex){if(isCardio(e.n))continue;const pu=isReps(e.n);let b=0;for(const s of e.sets)b=Math.max(b,pu?s.r:e1(s.w,s.r));const old=bestE1(e.n).v;if(b>0&&old>0&&b>old+.01)prs.push({n:e.n,e:r1(b)})}
  out.prs=prs;S.workouts[out.id]=out;S.activeDoc.w=null;save('w_'+out.id,'active');stopRest();
  const after=ranks();const xp=wXP(out);const up=after.t&&(!before.t||after.t.name+after.t.div!==before.t.name+before.t.div);
- modal(`<div style="text-align:center">${badge(after.t)}<h1 style="margin-top:8px">Workout done</h1><p class="mut">${esc(out.name)} · ${fDur(out.end-out.start)} · ${fK(dW(volume(out)))} ${U()} lifted</p>
+ modal(`<div style="text-align:center">${badge(after.d)}<h1 style="margin-top:8px">Workout done</h1><p class="mut">${esc(out.name)} · ${fDur(out.end-out.start)} · ${fK(dW(volume(out)))} ${U()} lifted</p>
  <div class="num" style="font-size:40px;color:var(--acc)">+${xp} XP</div>${up?`<p><b>Rank ${before.t?'up':'unlocked'}: ${esc(after.t.name+' '+after.t.div)}</b></p>`:''}
  ${prs.length?`<div class="card" style="text-align:left"><h3>New personal records</h3>${prs.map(p=>`<div class="row sp" style="margin-top:6px"><span>${esc(p.n)}</span><b class="num">${isReps(p.n)?p.e+' reps':fW(p.e)+' '+U()}</b></div>`).join('')}</div>`:''}
  <button class="big blue" data-act="closeHome" style="margin-top:12px">Done</button></div>`);go('home')}
