@@ -8,7 +8,7 @@ const [, , MODELS, STLDIR, OUT] = process.argv;
 const atlas = JSON.parse(fs.readFileSync(path.join(MODELS, 'atlas.json'), 'utf8'));
 const chunks = atlas.chunks.map(c => fs.readFileSync(path.join(MODELS, path.basename(c.url))));
 
-const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core', 'other', 'tendon', 'bone', 'skin'];
+const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core', 'other', 'tendon', 'bone', 'fill', 'skin'];
 const EXCLUDE = /of (left|right) (foot|hand)|hallucis brevis|digitorum brevis|(abductor|flexor) pollicis brevis|opponens|lumbrical|inteross|flexor accessorius|abductor hallucis|adductor hallucis|adductor pollicis|abductor digiti|flexor digiti|papillary|arytenoid|cricothyroid|vocalis|aryepiglott|veli palatini|uvular|palpebrae|genioglossus|hyoglossus|geniohyoid|sphincter|perineal|coccygeus|puborectalis|diaphragm|innermost intercostal|internal intercostal|transversus thoracis|rotator|interspinal|intertransvers|levatores costarum|longus colli|longus capitis|rectus capitis|obliquus capitis|(superior|inferior|medial|lateral) rectus$|(superior|inferior) oblique$|obturator|gemellus|piriformis|quadratus femoris|platysma|serratus posterior|semispinalis thoracis|semispinalis cervicis|iliocostalis cervicis|longissimus c|splenius cervicis|pectoralis minor|check ligament|membrane|retinaculum|intermediate tendon|tendon of|plantar ligament/;
 const RULES = [
   ['chest', /pectoralis major/, 1800],
@@ -25,7 +25,7 @@ const RULES = [
   ['other', /serratus anterior/, 1600],
   ['other', /external intercostal/, 1500],
   ['other', /brachioradialis|extensor carpi|flexor carpi|extensor digitorum|extensor digiti minimi|extensor indicis|extensor pollicis|abductor pollicis longus|flexor digitorum superficialis|flexor digitorum profundus|flexor pollicis longus|palmaris longus|pronator teres|pronator quadratus|supinator|sternocleidomastoid|splenius capitis|semispinalis capitis|levator scapulae|scalenus|omohyoid|sternohyoid|sternothyroid|thyrohyoid|digastric|mylohyoid|stylohyoid|subscapularis|subclavius|adductor longus|adductor brevis|adductor magnus|adductor minimus|gracilis|pectineus|tensor fasciae latae|iliacus|psoas major|tibialis anterior|tibialis posterior|fibularis|extensor hallucis longus|flexor digitorum longus|flexor hallucis longus|popliteus/, 520],
-  ['skin', /^trachea$|thyroid cartilage|cricoid cartilage|inferior pharyngeal constrictor|^hyoid bone$/, 500],
+  ['fill', /^trachea$|thyroid cartilage|cricoid cartilage|inferior pharyngeal constrictor|^hyoid bone$/, 500],
   ['bone', /\brib$|costal cartilage/, 200],
   ['bone', /vertebra$|^atlas$|^axis$/, 120],
   ['bone', /sacrum|coccyx|hip bone|body of sternum|manubrium|xiphoid|clavicle|scapula$|humerus|radius$|ulna$|femur|tibia$|fibula$|patella/, 500],
@@ -124,6 +124,68 @@ function sculptAbs(m) {
   for (let i = 0; i < pos.length; i += 3) if (n[i + 2] > 0.15) { const d = 0.0045 * Math.min(1, absGroove(pos[i + 1])) * Math.min(1, (n[i + 2] - 0.15) * 3); pos[i] -= n[i] * d; pos[i + 1] -= n[i + 1] * d; pos[i + 2] -= n[i + 2] * d; }
   return { pos, idx: m.idx };
 }
+// Faceless mannequin head. Measures how far the skin reaches from the head centre in every direction (on an icosphere),
+// drops narrow bumps (ears, nose, lips), fills the gaps (eye openings, neck hole) and blurs what is left into one closed shape.
+function icosphere(level) {
+  const t = (1 + Math.sqrt(5)) / 2;
+  let v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(p => { const l = Math.hypot(...p); return p.map(x => x / l); });
+  let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < level; s++) {
+    const mid = new Map(); const nf = [];
+    const m = (a, b) => { const k = a < b ? a + ',' + b : b + ',' + a; let i = mid.get(k); if (i === undefined) { const p = [v[a][0] + v[b][0], v[a][1] + v[b][1], v[a][2] + v[b][2]]; const l = Math.hypot(...p); i = v.length; v.push(p.map(x => x / l)); mid.set(k, i); } return i; };
+    for (const [a, b, c] of f) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+    f = nf;
+  }
+  return { v, f };
+}
+function mannequinHead(m) {
+  const OPEN = 10, CLOSE = 14, BLUR = 70, LO_OPEN = 4, LO_BLUR = 12, M0 = -0.8, M1 = -0.5; // ring counts on the level-5 sphere (about 3.5 mm per ring) and the blend band (direction y)
+  const P = m.pos; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i + k]); hi[k] = Math.max(hi[k], P[i + k]); }
+  const c = [0, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  const { v, f } = icosphere(5); const n = v.length; // measure on a fine sphere, output the coarser one (its vertices come first)
+  const tris = [];
+  for (let i = 0; i < m.idx.length; i += 3) {
+    const a = m.idx[i] * 3, b = m.idx[i + 1] * 3, d = m.idx[i + 2] * 3;
+    tris.push([P[a] - c[0], P[a + 1] - c[1], P[a + 2] - c[2], P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2], P[d] - P[a], P[d + 1] - P[a + 1], P[d + 2] - P[a + 2]]);
+  }
+  const r0 = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) { // Moller-Trumbore from the centre, keep the outermost hit
+    const [dx, dy, dz] = v[i]; let best = 0;
+    for (const T of tris) {
+      const px = dy * T[8] - dz * T[7], py = dz * T[6] - dx * T[8], pz = dx * T[7] - dy * T[6];
+      const det = T[3] * px + T[4] * py + T[5] * pz; if (Math.abs(det) < 1e-12) continue;
+      const inv = 1 / det; const u = -(T[0] * px + T[1] * py + T[2] * pz) * inv; if (u < 0 || u > 1) continue;
+      const qx = -T[1] * T[5] + T[2] * T[4], qy = -T[2] * T[3] + T[0] * T[5], qz = -T[0] * T[4] + T[1] * T[3];
+      const w = (dx * qx + dy * qy + dz * qz) * inv; if (w < 0 || u + w > 1) continue;
+      const tt = (T[6] * qx + T[7] * qy + T[8] * qz) * inv; if (tt > best) best = tt;
+    }
+    if (best > 0) r0[i] = best;
+  }
+  const nb = Array.from({ length: n }, () => new Set());
+  for (const [a, b, d] of f) { nb[a].add(b); nb[a].add(d); nb[b].add(a); nb[b].add(d); nb[d].add(a); nb[d].add(b); }
+  const N = nb.map(s => [...s]);
+  const miss = []; for (let i = 0; i < n; i++) if (isNaN(r0[i])) miss.push(i);
+  for (let todo = miss.slice(); todo.length;) { // grow known values into the gaps ring by ring, then relax them
+    const got = [];
+    for (const i of todo) { let s = 0, k = 0; for (const u of N[i]) if (!isNaN(r0[u])) { s += r0[u]; k++; } if (k) got.push([i, s / k]); }
+    if (!got.length) break; for (const [i, x] of got) r0[i] = x; const done = new Set(got.map(g => g[0])); todo = todo.filter(i => !done.has(i));
+  }
+  for (let it = 0; it < 300; it++) for (const i of miss) { let s = 0; for (const u of N[i]) s += r0[u]; r0[i] = s / N[i].length; }
+  const morph = (r, fn, k) => { for (let j = 0; j < k; j++) { const q = r.slice(); for (let i = 0; i < n; i++) { let x = r[i]; for (const u of N[i]) x = fn(x, r[u]); q[i] = x; } r = q; } return r; };
+  const blur = (r, k) => { for (let j = 0; j < k; j++) { const q = r.slice(); for (let i = 0; i < n; i++) { let s = 0; for (const u of N[i]) s += r[u]; q[i] = 0.5 * r[i] + 0.5 * s / N[i].length; } r = q; } return r; };
+  const open = (r, k) => morph(morph(r, Math.min, k), Math.max, k), close = (r, k) => morph(morph(r, Math.max, k), Math.min, k);
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // upper head: drop ears and nose, bridge the eye hollows, blur hard. Jaw and neck stump: stay close to the real skin so nothing underneath pokes out.
+  const o = open(r0, OPEN); const cl = close(o, CLOSE);
+  const up = blur(o.map((x, i) => x + (cl[i] - x) * ss(-0.5, -0.1, v[i][1])), BLUR);
+  const low = blur(open(r0, LO_OPEN), LO_BLUR);
+  const r = blur(up.map((x, i) => low[i] + (x - low[i]) * ss(M0, M1, v[i][1])), 6);
+  const out = icosphere(4); const nn = out.v.length;
+  const pos = new Float32Array(nn * 3); for (let i = 0; i < nn; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = c[k] + v[i][k] * r[i];
+  console.log('head: centre', c.map(x => x.toFixed(3)), 'src tris', tris.length, 'filled', miss.length, 'of', n);
+  return { pos, idx: new Uint32Array(out.f.flat()) };
+}
 const parts = [];
 function add(name, g, m, cap, flags) {
   m = simplify(m, cap, flags);
@@ -159,14 +221,17 @@ for (const [file, name, g, cap] of [['FMA13358', 'Right latissimus dorsi', 'back
       const x = (sk.pos[a] + sk.pos[b] + sk.pos[c]) / 3, y = (sk.pos[a + 1] + sk.pos[b + 1] + sk.pos[c + 1]) / 3;
       if (regions[r](x, y)) keep.push(sk.idx[i], sk.idx[i + 1], sk.idx[i + 2]);
     }
-    add('Skin of ' + r, 'skin', compact(sk.pos, new Uint32Array(keep)), caps[r], ['LockBorder']);
+    let m = compact(sk.pos, new Uint32Array(keep));
+    // A realistic face on a muscle figure looks unsettling, so rebuild the head as a smooth, faceless mannequin head.
+    if (r === 'head') m = mannequinHead(m);
+    add('Skin of ' + r, 'skin', m, caps[r], ['LockBorder']);
   }
 }
 
 // ---- merge by group ----
 parts.sort((a, b) => GROUPS.indexOf(a.g) - GROUPS.indexOf(b.g));
 let nv = 0, ni = 0; for (const p of parts) { nv += p.m.pos.length / 3; ni += p.m.idx.length; }
-const AOM = new Float32Array(nv).fill(1);
+const AOM = new Float32Array(nv).fill(1); const AOFIX = new Float32Array(nv).fill(-1);
 const POS = new Float32Array(nv * 3), NRM = new Float32Array(nv * 3), FIB = new Float32Array(nv * 3), IDX = new Uint32Array(ni), VG = new Uint8Array(nv);
 const groups = []; let vo = 0, io = 0;
 for (const g of GROUPS) {
@@ -174,6 +239,7 @@ for (const g of GROUPS) {
   for (const p of parts.filter(p => p.g === g)) {
     const n = normals(p.m);
     POS.set(p.m.pos, vo * 3); NRM.set(n, vo * 3);
+    if (p.name === 'Skin of head') for (let i = 0; i < p.m.pos.length / 3; i++) { const t = Math.min(1, Math.max(0, (n[i * 3 + 1] + 0.95) / 1.1)); AOFIX[vo + i] = 0.58 + 0.38 * t * t * (3 - 2 * t); } // a smooth shape wants smooth shading, voxel AO is too noisy for it
     if (/rectus abdominis/i.test(p.name)) for (let i = 0; i < p.m.pos.length / 3; i++) if (n[i * 3 + 2] > 0.15) AOM[vo + i] = 1 - 0.5 * Math.min(1, absGroove(p.m.pos[i * 3 + 1]));
     for (let i = 0; i < p.m.pos.length / 3; i++) { FIB.set(p.f, (vo + i) * 3); VG[vo + i] = GROUPS.indexOf(g); cx += p.m.pos[i * 3]; cy += p.m.pos[i * 3 + 1]; cz += p.m.pos[i * 3 + 2]; cn++; }
     for (let i = 0; i < p.m.idx.length; i++) IDX[io + i] = p.m.idx[i] + vo;
@@ -211,7 +277,7 @@ for (let v = 0; v < nv; v++) {
     const dx = tx * d[0] + bx * d[1] + nx * d[2], dy = ty * d[0] + by * d[1] + ny * d[2], dz = tz * d[0] + bz * d[1] + nz * d[2];
     for (let s = 1; s <= STEPS; s++) { const q = cell(px + dx * s * VS, py + dy * s * VS, pz + dz * s * VS); if (q >= 0 && grid[q]) { occ += 1 - (s - 1) / STEPS; break; } }
   }
-  AO[v] = Math.round(255 * Math.max(0, 1 - 1.15 * occ / ND) * AOM[v]);
+  AO[v] = Math.round(255 * (AOFIX[v] >= 0 ? AOFIX[v] : Math.max(0, 1 - 1.15 * occ / ND) * AOM[v]));
 }
 // smooth AO once across edges so voxel noise does not show
 {

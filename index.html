@@ -482,7 +482,7 @@ function musPanel(m){if(!m)return`<div class="card"><h3>Tap a muscle</h3><p clas
 
 /* ---------- 3D body ---------- */
 let T3=null,T3p=null;const FRONT={chest:1,core:1,quads:1,biceps:1,shoulders:1};
-const RED='#b9534b',RED2='#96463f';
+const RED='#b9534b',RED2='#96463f',SKINC='#4d5462';
 function load3(){return T3p||(T3p=Promise.all([import('./vendor/three.module.min.js'),import('./vendor/meshopt_decoder.module.js'),fetch('body.json').then(r=>{if(!r.ok)throw new Error('meta');return r.json()}),fetch('body.bin').then(r=>{if(!r.ok)throw new Error('bin');return r.arrayBuffer()})])
  .then(async([THREE,dec,meta,bin])=>{await dec.MeshoptDecoder.ready;return build3(THREE,dec.MeshoptDecoder,meta,new Uint8Array(bin))}).catch(e=>{T3p=null;throw e}))}
 function build3(THREE,D,meta,bin){const Rr=new THREE.WebGLRenderer({antialias:true,alpha:true});Rr.setPixelRatio(Math.min(2,devicePixelRatio||1));Rr.setClearColor(0x000000,0);
@@ -504,7 +504,7 @@ function build3(THREE,D,meta,bin){const Rr=new THREE.WebGLRenderer({antialias:tr
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=shade;')};return m};
  const G=new THREE.Group();sc.add(G);const body=new THREE.Group();const cy=(meta.min[1]+meta.max[1])/2;body.position.set(0,-cy,0);G.add(body);
  const mats={},meshes=[],cen={};
- for(const g of meta.groups){const isM=MUS.includes(g.id);const mat=isM?mk(RED,1):g.id==='other'?mk(RED2,1):g.id==='skin'?mk('#8a5049',0,{roughness:.7,side:THREE.DoubleSide}):mk(g.id==='bone'?'#d8d0bf':'#ece5d6',0,{roughness:.6});
+ for(const g of meta.groups){const isM=MUS.includes(g.id);const mat=isM?mk(RED,1):g.id==='other'?mk(RED2,1):g.id==='skin'?mk(SKINC,0,{roughness:.62,side:THREE.DoubleSide}):g.id==='fill'?mk('#8a5049',0,{roughness:.7,side:THREE.DoubleSide}):mk(g.id==='bone'?'#d8d0bf':'#ece5d6',0,{roughness:.6});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',aP);geo.setAttribute('normal',aN);geo.setAttribute('fiber',aF);geo.setAttribute('ao',aO);geo.setIndex(new THREE.BufferAttribute(idx.subarray(g.start,g.start+g.count),1));
   geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,cy,0),1.1);const o=new THREE.Mesh(geo,mat);if(isM){o.userData.m=g.id;mats[g.id]=mat;cen[g.id]=g.center[1]-cy}body.add(o);meshes.push(o)}
  T3={THREE,R:Rr,sc,cam,G,mats,cen,all:meshes,dist:3.35,rx:.04,ry:0,ty:0,tyT:null,try:null,auto:true,raf:0,ray:new THREE.Raycaster(),v2:new THREE.Vector2()};bind3();return T3}
