@@ -466,12 +466,12 @@ function vRanks(){const r=ranks();const bw=curBW();const A=achievements();
  return`<div class="band"><div class="wrap"><div class="hero">${badge(r.t)}<div><div class="mut sm">Overall · ${S.profile.sex==='f'?'women':'men'}, ${S.profile.age}, ${fW(bw)} ${U()}</div><h1>${r.t?esc(r.t.name+' '+r.t.div):'Unranked'}</h1>${r.t?`<div class="sm" style="margin-top:6px">Top ${Math.max(1,Math.round(100-r.p))}% of lifters · ${r.h.length} of ${MUS.length} muscles ranked</div>`:'<div class="sm" style="margin-top:6px">Tap a muscle and enter one lift to get ranked.</div>'}</div></div>
  ${r.h.length?tierBar(r.p,1):''}</div></div>
  <div class="wrap"><div class="b3wrap"><div id="body3d" class="b3d"></div><div class="b3ctl"><button data-act="z3" data-n="1" aria-label="Zoom in">+</button><button data-act="z3" data-n="-1" aria-label="Zoom out">−</button><button data-act="z3r" aria-label="Reset view">⟲</button></div></div>
- <p class="xs mut" style="text-align:center;margin:8px 0">Drag to spin, pinch to zoom, tap a muscle. Colors show each muscle's rank.</p>
+ <p class="xs mut" style="text-align:center;margin:8px 0">Drag to spin, pinch or use + to zoom, tap a muscle. Ranked muscles light up in their rank's color.</p>
  <div class="chips" style="justify-content:center">${MUS.map(m=>{const mr=r.M.find(x=>x.m===m).r;return`<button class="chip ${UI.mus===m?'on':''}" data-act="mus3" data-k="${m}"><i class="dot" style="background:${mr?mr.t.col:'#4a4f5c'};color:${mr?mr.t.col:'transparent'}"></i>${MN[m]}</button>`}).join('')}</div>
  <div id="muspanel">${musPanel(UI.mus)}</div>
  <div class="card"><h3>Tiers</h3><div class="tlist">${TIERS.map(t=>`<span><i class="dot" style="background:${t[2]};color:${t[2]}"></i>${t[1]} <span class="mut">${t[0]}%+</span></span>`).join('')}</div></div>
  <h2>Achievements</h2><div class="ach">${A.map(a=>`<div class="${a[2]?'':'lock'}"><b>${a[2]?'✓ ':''}${esc(a[0])}</b>${esc(a[1])}</div>`).join('')}</div>
- <details class="card" style="margin-top:20px"><summary>How ranks work</summary><p class="sm">Every lift becomes an estimated one-rep max (Epley formula, sets of 15 reps or fewer), divided by your bodyweight and compared with approximate strength standards for people who lift, by sex and adjusted for age. Accessory lifts convert to their main lift with typical ratios, for example incline bench at about 82% of flat bench, or one dumbbell at about 38% of a barbell bench. That's why a single lift is enough to estimate a muscle's rank. Each muscle averages its lifts, with main lifts counting double, and your overall rank averages your ranked muscles. Pull-ups, chin-ups and leg raises use reps. These are estimates from public strength tables, not a live database of other users.</p>
+ <details class="card" style="margin-top:20px"><summary>How ranks work</summary><p class="sm">Every lift becomes an estimated one-rep max (Epley formula, sets of 15 reps or fewer), divided by your bodyweight and compared with approximate strength standards for people who lift, by sex and adjusted for age. Accessory lifts convert to their main lift with typical ratios, for example incline bench at about 82% of flat bench, or one dumbbell at about 38% of a barbell bench. That's why a single lift is enough to estimate a muscle's rank. Each muscle averages its lifts, with main lifts counting double, and your overall rank averages your ranked muscles. Pull-ups, chin-ups and leg raises use reps. These are estimates from public strength tables, not a live database of other users.</p><p class="xs mut">3D anatomy: BodyParts3D © The Database Center for Life Science, used under a Creative Commons Attribution license and simplified for this app.</p>
  <p class="sm">Each tier has divisions III, II and I.</p></details></div>`}
 function musPanel(m){if(!m)return`<div class="card"><h3>Tap a muscle</h3><p class="sm mut" style="margin-bottom:0">Each muscle is ranked from the lifts that train it. Tap one on the body or above to see its rank and enter your lifts. One lift is enough for an estimate, and more lifts make it more accurate.</p></div>`;
  const r=musRank(m);const L=MUSLIFTS[m].map(n=>liftRank(n)||{n,has:false});const ms=muscleSets(7)[m];
@@ -482,49 +482,58 @@ function musPanel(m){if(!m)return`<div class="card"><h3>Tap a muscle</h3><p clas
 
 /* ---------- 3D body ---------- */
 let T3=null,T3p=null;const FRONT={chest:1,core:1,quads:1,biceps:1,shoulders:1};
-function load3(){return T3p||(T3p=import('https://unpkg.com/three@0.160.0/build/three.module.js').then(build3).catch(e=>{T3p=null;throw e}))}
-function build3(THREE){const Rr=new THREE.WebGLRenderer({antialias:true,alpha:true});Rr.setPixelRatio(Math.min(2,devicePixelRatio||1));Rr.setClearColor(0x000000,0);
- const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(32,1,.1,30);
- sc.add(new THREE.HemisphereLight(0xd8f4ff,0x241640,1.3));const dl=new THREE.DirectionalLight(0xffffff,1.8);dl.position.set(2,3,4);sc.add(dl);
- const r1l=new THREE.DirectionalLight(0x16d0ee,1.6);r1l.position.set(-3,1,-3);sc.add(r1l);const r2l=new THREE.DirectionalLight(0xa66bff,1.4);r2l.position.set(3,-1,-3);sc.add(r2l);
- const G=new THREE.Group();sc.add(G);const body=new THREE.Group();body.position.y=-.9;G.add(body);
- const sph=new THREE.SphereGeometry(1,40,24);const baseM=new THREE.MeshStandardMaterial({color:0x3a3f4c,roughness:.5,metalness:.2});
- const mats={};MUS.forEach(m=>mats[m]=new THREE.MeshStandardMaterial({color:0x555b6a,roughness:.35,metalness:.15,emissive:0x000000,emissiveIntensity:.3}));
- const meshes=[];const up=new THREE.Vector3(0,1,0);
- const E=(sx,sy,sz,x,y,z,m,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(sph,m?mats[m]:baseM);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);if(m){o.userData.m=m;meshes.push(o)}body.add(o);return o};
- const L=(a,b,r)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b);const d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,d.length(),8,16),baseM);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(up,d.normalize());body.add(o);return o};
- E(.095,.115,.105,0,1.67,0);L([0,1.5,0],[0,1.6,0],.052);E(.19,.25,.115,0,1.27,0);E(.16,.15,.1,0,1.02,0);E(.17,.1,.11,0,.89,0);
- for(const s of[-1,1]){
-  E(.1,.075,.047,s*.088,1.35,.08,'chest',0,s*.25,s*-.12);E(.045,.11,.045,s*.135,1.07,.06,'core',0,s*.4,0);E(.074,.08,.074,s*.226,1.43,0,'shoulders');E(.095,.18,.05,s*.1,1.25,-.072,'back',0,s*-.2,s*.12);
-  L([s*.24,1.42,0],[s*.28,1.13,0],.042);L([s*.28,1.13,0],[s*.31,.88,.03],.036);E(.035,.055,.028,s*.315,.81,.035);
-  E(.044,.09,.041,s*.263,1.26,.033,'biceps',0,0,s*.13);E(.048,.1,.044,s*.263,1.27,-.036,'triceps',0,0,s*.13);
-  L([s*.095,.86,0],[s*.11,.48,0],.07);L([s*.11,.48,0],[s*.11,.09,0],.048);E(.045,.03,.1,s*.11,.04,.04);
-  E(.076,.19,.062,s*.104,.67,.042,'quads',0,0,s*.03);E(.066,.17,.056,s*.104,.67,-.046,'hamstrings',0,0,s*.03);
-  E(.09,.09,.077,s*.083,.89,-.072,'glutes');E(.053,.105,.05,s*.11,.31,-.033,'calves')}
- E(.085,.14,.036,0,1.08,.09,'core');E(.135,.05,.046,0,1.48,-.046,'back',.3,0,0);E(.07,.08,.036,0,1.04,-.087,'back');
- T3={THREE,R:Rr,sc,cam,G,mats,meshes,all:body.children,dist:3.5,rx:.06,ry:0,try:null,auto:true,raf:0,ray:new THREE.Raycaster(),v2:new THREE.Vector2()};bind3();return T3}
+const RED='#b9534b',RED2='#96463f';
+function load3(){return T3p||(T3p=Promise.all([import('./vendor/three.module.min.js'),import('./vendor/meshopt_decoder.module.js'),fetch('body.json').then(r=>{if(!r.ok)throw new Error('meta');return r.json()}),fetch('body.bin').then(r=>{if(!r.ok)throw new Error('bin');return r.arrayBuffer()})])
+ .then(async([THREE,dec,meta,bin])=>{await dec.MeshoptDecoder.ready;return build3(THREE,dec.MeshoptDecoder,meta,new Uint8Array(bin))}).catch(e=>{T3p=null;throw e}))}
+function build3(THREE,D,meta,bin){const Rr=new THREE.WebGLRenderer({antialias:true,alpha:true});Rr.setPixelRatio(Math.min(2,devicePixelRatio||1));Rr.setClearColor(0x000000,0);
+ const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(30,1,.05,30);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x3a2c4a,1.5));const dl=new THREE.DirectionalLight(0xfff4ea,2.4);dl.position.set(1.5,2.5,4);sc.add(dl);const fl=new THREE.DirectionalLight(0xffffff,.7);fl.position.set(-3,.5,2);sc.add(fl);
+ const r1l=new THREE.DirectionalLight(0x16d0ee,2.2);r1l.position.set(-3,1,-3);sc.add(r1l);const r2l=new THREE.DirectionalLight(0xa66bff,2);r2l.position.set(3,-1,-3);sc.add(r2l);
+ // decode the compressed model: positions, baked shading and muscle fibre directions
+ const nv=meta.nv,st=meta.stride;const vb=new Uint8Array(nv*st);D.decodeVertexBuffer(vb,nv,st,bin.subarray(0,meta.vbytes));
+ const ib=new Uint8Array(meta.ni*4);D.decodeIndexBuffer(ib,meta.ni,4,bin.subarray(meta.vbytes,meta.vbytes+meta.ibytes));const idx=new Uint32Array(ib.buffer);
+ const dv=new DataView(vb.buffer);const pos=new Float32Array(nv*3),fib=new Float32Array(nv*3),ao=new Float32Array(nv);
+ for(let i=0;i<nv;i++){const o=i*st;for(let k=0;k<3;k++){pos[i*3+k]=meta.min[k]+(meta.max[k]-meta.min[k])*dv.getUint16(o+k*2,true)/65535;fib[i*3+k]=dv.getInt8(o+8+k)/127}ao[i]=vb[o+6]/255}
+ const full=new THREE.BufferGeometry();full.setAttribute('position',new THREE.BufferAttribute(pos,3));full.setIndex(new THREE.BufferAttribute(idx,1));full.computeVertexNormals();
+ const aP=full.getAttribute('position'),aN=full.getAttribute('normal'),aF=new THREE.BufferAttribute(fib,3),aO=new THREE.BufferAttribute(ao,1);
+ const mk=(col,stri,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.5,metalness:.05,emissive:0x000000},o||{}));
+  m.onBeforeCompile=sh=>{sh.uniforms.uStri={value:stri};
+   sh.vertexShader='attribute vec3 fiber;attribute float ao;varying vec3 vFib;varying vec3 vOP;varying float vAo;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFib=fiber;vOP=position;vAo=ao;');
+   sh.fragmentShader='uniform float uStri;varying vec3 vFib;varying vec3 vOP;varying float vAo;\nfloat h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}\n'+sh.fragmentShader
+    .replace('#include <color_fragment>','#include <color_fragment>\nvec3 fa=normalize(vFib+vec3(1e-4));vec3 fu=normalize(cross(fa,abs(fa.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));vec3 fv=cross(fa,fu);vec2 fq=vec2(dot(vOP,fu),dot(vOP,fv));float fl=dot(vOP,fa);\nfloat fs=vn(fq*300.+fl*2.)*.55+vn(fq*110.+fl)*.45;float shade=mix(.3,1.,vAo)*mix(1.,.7+.55*fs,uStri);\ndiffuseColor.rgb*=shade;')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=shade;')};return m};
+ const G=new THREE.Group();sc.add(G);const body=new THREE.Group();const cy=(meta.min[1]+meta.max[1])/2;body.position.set(0,-cy,0);G.add(body);
+ const mats={},meshes=[],cen={};
+ for(const g of meta.groups){const isM=MUS.includes(g.id);const mat=isM?mk(RED,1):g.id==='other'?mk(RED2,1):g.id==='skin'?mk('#8a5049',0,{roughness:.7,side:THREE.DoubleSide}):mk(g.id==='bone'?'#d8d0bf':'#ece5d6',0,{roughness:.6});
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',aP);geo.setAttribute('normal',aN);geo.setAttribute('fiber',aF);geo.setAttribute('ao',aO);geo.setIndex(new THREE.BufferAttribute(idx.subarray(g.start,g.start+g.count),1));
+  geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,cy,0),1.1);const o=new THREE.Mesh(geo,mat);if(isM){o.userData.m=g.id;mats[g.id]=mat;cen[g.id]=g.center[1]-cy}body.add(o);meshes.push(o)}
+ T3={THREE,R:Rr,sc,cam,G,mats,cen,all:meshes,dist:3.35,rx:.04,ry:0,ty:0,tyT:null,try:null,auto:true,raf:0,ray:new THREE.Raycaster(),v2:new THREE.Vector2()};bind3();return T3}
+const ZMIN=.75,ZMAX=5;
 function bind3(){const t=T3,c=t.R.domElement;c.style.touchAction='none';c.style.display='block';c.style.width='100%';c.style.height='100%';
- const P=new Map();let moved=0,p0=0,d0=0;
- c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch(er){}P.set(e.pointerId,{x:e.clientX,y:e.clientY});t.auto=false;t.try=null;if(P.size===1)moved=0;else if(P.size===2){const[a,b]=[...P.values()];p0=Math.hypot(a.x-b.x,a.y-b.y);d0=t.dist;moved=99}});
+ const P=new Map();let moved=0,p0=0,d0=0,my=0;
+ c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch(er){}P.set(e.pointerId,{x:e.clientX,y:e.clientY});t.auto=false;t.try=null;t.tyT=null;if(P.size===1)moved=0;else if(P.size===2){const[a,b]=[...P.values()];p0=Math.hypot(a.x-b.x,a.y-b.y);d0=t.dist;my=(a.y+b.y)/2;moved=99}});
  c.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-  if(P.size===1){t.ry+=dx*.012;t.rx=Math.max(-.7,Math.min(.7,t.rx+dy*.008));moved+=Math.abs(dx)+Math.abs(dy)}else if(P.size===2&&p0){const[a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;t.dist=Math.max(1.4,Math.min(5,d0*p0/d))}});
+  if(P.size===1){t.ry+=dx*.012;const k=2*t.dist*Math.tan(Math.PI/12)/(c.clientHeight||400);if(t.dist<2.6)t.ty=Math.max(-.85,Math.min(.85,t.ty+dy*k));else t.rx=Math.max(-.6,Math.min(.6,t.rx+dy*.008));moved+=Math.abs(dx)+Math.abs(dy)}
+  else if(P.size===2&&p0){const[a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;t.dist=Math.max(ZMIN,Math.min(ZMAX,d0*p0/d));const m=(a.y+b.y)/2;t.ty=Math.max(-.85,Math.min(.85,t.ty+(m-my)*2*t.dist*Math.tan(Math.PI/12)/(c.clientHeight||400)));my=m}});
  const end=e=>{const had=P.delete(e.pointerId);if(had&&P.size===0&&moved<8&&e.type==='pointerup')pick3(e)};
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
- c.addEventListener('wheel',e=>{e.preventDefault();t.dist=Math.max(1.4,Math.min(5,t.dist*(1+e.deltaY*.0015)))},{passive:false})}
+ c.addEventListener('wheel',e=>{e.preventDefault();t.dist=Math.max(ZMIN,Math.min(ZMAX,t.dist*(1+e.deltaY*.0015)))},{passive:false})}
 function pick3(e){const t=T3,r=t.R.domElement.getBoundingClientRect();t.v2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);t.ray.setFromCamera(t.v2,t.cam);const h=t.ray.intersectObjects(t.all,false)[0];if(h&&h.object.userData.m)selMus(h.object.userData.m,false)}
-function selMus(m,turn){UI.mus=UI.mus===m&&!turn?m:m;paint3();if(T3&&turn){T3.try=FRONT[m]?0:Math.PI;T3.auto=false}
+function selMus(m,turn){UI.mus=m;paint3();if(T3){T3.auto=false;if(turn)T3.try=FRONT[m]?0:Math.PI;T3.tyT=T3.dist<2.9?T3.cen[m]:0}
  const p=$('#muspanel');if(p){p.innerHTML=musPanel(m);if(turn===false)p.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
  document.querySelectorAll('[data-act=mus3]').forEach(b=>b.classList.toggle('on',b.dataset.k===m))}
-function paint3(){const t=T3;if(!t)return;for(const m of MUS){const mr=musRank(m);const col=new t.THREE.Color(mr?mr.t.col:'#5a6070');const mat=t.mats[m];mat.color.copy(col);mat.emissive.copy(col);mat.emissiveIntensity=UI.mus===m?.9:UI.mus?.12:(mr?.35:.05)}}
+function paint3(){const t=T3;if(!t)return;for(const m of MUS){const mr=musRank(m);const col=new t.THREE.Color(mr?mr.t.col:RED);const mat=t.mats[m];if(!mat)continue;mat.color.copy(col);mat.emissive.copy(col);mat.emissiveIntensity=UI.mus===m?.75:(mr?.22:0)}t.dirty=true}
 const ro3=new ResizeObserver(()=>size3());
-function size3(){const t=T3;if(!t)return;const h=t.R.domElement.parentElement;if(!h)return;const w=h.clientWidth,hh=h.clientHeight;if(!w||!hh)return;t.R.setSize(w,hh,false);t.cam.aspect=w/hh;t.cam.updateProjectionMatrix()}
+function size3(){const t=T3;if(!t)return;const h=t.R.domElement.parentElement;if(!h)return;const w=h.clientWidth,hh=h.clientHeight;if(!w||!hh)return;t.R.setSize(w,hh,false);t.cam.aspect=w/hh;t.cam.updateProjectionMatrix();t.dirty=true}
 function mount3(){const host=$('#body3d');if(!host)return;if(T3&&T3.R.domElement){host.appendChild(T3.R.domElement);size3();paint3();loop3();return}
  host.innerHTML='<div class="b3load">Loading 3D body…</div>';
- load3().then(t=>{if(!document.body.contains(host))return;host.innerHTML='';host.appendChild(t.R.domElement);size3();paint3();loop3()}).catch(()=>{if(document.body.contains(host))host.innerHTML='<div class="b3load">The 3D body needs a connection the first time it loads. You can still tap a muscle above.</div>'})}
+ load3().then(t=>{if(!document.body.contains(host))return;host.innerHTML='';host.appendChild(t.R.domElement);size3();paint3();loop3()}).catch(()=>{if(document.body.contains(host))host.innerHTML='<div class="b3load">The 3D body could not load. Check your connection and reopen this tab. You can still pick a muscle below.</div>'})}
 function loop3(){const t=T3;cancelAnimationFrame(t.raf);const c=t.R.domElement;ro3.disconnect();if(c.parentElement)ro3.observe(c.parentElement);
  const f=()=>{if(!document.body.contains(c)||UI.view!=='ranks'){t.raf=0;return}
+  const busy=t.auto||t.try!=null||t.tyT!=null||t.dirty||t.ry!==t.pry||t.rx!==t.prx||t.dist!==t.pd||t.ty!==t.pty;if(!busy){t.raf=requestAnimationFrame(f);return}t.dirty=false;
   if(t.auto)t.ry+=.005;if(t.try!=null){let d=t.try-t.ry;d=Math.atan2(Math.sin(d),Math.cos(d));t.ry+=d*.12;if(Math.abs(d)<.005)t.try=null}
-  t.G.rotation.set(t.rx,t.ry,0);t.cam.position.set(0,.04,t.dist);t.cam.lookAt(0,0,0);t.R.render(t.sc,t.cam);t.raf=requestAnimationFrame(f)};t.raf=requestAnimationFrame(f)}
+  if(t.tyT!=null){t.ty+=(t.tyT-t.ty)*.12;if(Math.abs(t.tyT-t.ty)<.002)t.tyT=null}
+  t.G.rotation.set(t.rx,t.ry,0);t.cam.position.set(0,t.ty,t.dist);t.cam.lookAt(0,t.ty,0);t.R.render(t.sc,t.cam);t.pry=t.ry;t.prx=t.rx;t.pd=t.dist;t.pty=t.ty;t.raf=requestAnimationFrame(f)};t.raf=requestAnimationFrame(f)}
 
 function vFood(){const d=UI.fdate||today();const T=targets();const t=dayTot(d);const F=dayFood(d);const left=T.cal-Math.round(t.c);
  const rec=[];const seen=new Set();for(const k of Object.keys(S.food).sort().reverse()){for(const i of S.food[k].items||[]){if(!seen.has(i.n)){seen.add(i.n);rec.push(i)}}if(rec.length>=8)break}
@@ -681,8 +690,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case'test':testModal(b.dataset.n);break;
  case'mus3':selMus(k,true);break;
  case'musBuild':UI.bsel=[k];UI.plan=null;UI.tseg='build';UI.seed=Math.floor(Math.random()*1e6)+1;genPlan();go('train');break;
- case'z3':if(T3){T3.dist=Math.max(1.4,Math.min(5,T3.dist*(+b.dataset.n>0?.8:1.25)))}break;
- case'z3r':if(T3){T3.dist=3.5;T3.rx=.06;T3.try=0;T3.auto=false}break;
+ case'z3':if(T3){T3.auto=false;T3.dist=Math.max(ZMIN,Math.min(ZMAX,T3.dist*(+b.dataset.n>0?.75:1.33)));if(T3.dist>2.9)T3.tyT=0;else if(UI.mus)T3.tyT=T3.cen[UI.mus]}break;
+ case'z3r':if(T3){T3.dist=3.35;T3.rx=.04;T3.try=0;T3.tyT=0;T3.auto=false}break;
  case'fday':{const d=addD(UI.fdate||today(),+b.dataset.n);UI.fdate=d>today()?today():d;render();break}
  case'aiAdd':{const it=UI.ai&&UI.ai.items&&UI.ai.items[i];if(it)servSheet({n:it.n,sv:it.sv,b:{c:it.c,p:it.p,cb:it.cb,f:it.f}});break}
  case'aiAll':{const L=(UI.ai&&UI.ai.items||[]).filter(x=>!x.added);if(!L.length)break;const d=UI.fdate||today();const F=S.food[d]||(S.food[d]={items:[],water:0});const meal=MEALS[+($('#fm')?.selectedIndex??defMeal())]||MEALS[defMeal()];for(const it of L){it.added=true;F.items.push({id:uid(),meal,n:it.n+(it.sv?' ('+it.sv+')':''),c:it.c,p:it.p,cb:it.cb,f:it.f})}save('f_'+d);UI.ai=null;render();toast('Added '+L.length+' item'+(L.length>1?'s':''));break}
